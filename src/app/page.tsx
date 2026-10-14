@@ -124,7 +124,7 @@ export default async function LandingPage() {
           style={{ background: "radial-gradient(circle, rgba(236,72,153,0.12), transparent 70%)", animationDelay: "8s" }}
         />
 
-        <div className="mx-auto max-w-6xl px-4 pt-16 pb-12 sm:pt-20 sm:pb-16">
+        <div className="mx-auto max-w-6xl px-4 pt-8 pb-12 sm:pt-12 sm:pb-16">
           <div className="max-w-2xl">
             <span className="eyebrow animate-fade-up">
               <BoltIcon className="h-3.5 w-3.5" /> Built for small teams
