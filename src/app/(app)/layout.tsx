@@ -12,7 +12,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const company = await prisma.company.findUnique({ where: { id: user.companyId } });
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
       <Navbar user={{ name: user.name, role: user.role }} companyName={company?.name ?? ""} />
       <main className="mx-auto max-w-5xl px-4 py-6">{children}</main>
     </div>

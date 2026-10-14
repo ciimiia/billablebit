@@ -21,15 +21,15 @@ export default async function TeamPage() {
 
       <div className="card">
         <h2 className="font-medium mb-3">Team</h2>
-        <ul className="divide-y divide-slate-100">
+        <ul className="divide-y divide-slate-100 dark:divide-slate-800">
           {members.map((m) => (
             <li key={m.id} className="py-3 flex items-center justify-between gap-3">
               <div>
                 <p className="text-sm font-medium">
-                  {m.name} {m.id === admin.id && <span className="text-slate-400">(you)</span>}
+                  {m.name} {m.id === admin.id && <span className="text-slate-400 dark:text-slate-500">(you)</span>}
                 </p>
-                <p className="text-xs text-slate-500">
-                  {m.email} · {m.role} {!m.active && <span className="text-red-500">· inactive</span>}
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  {m.email} · {m.role} {!m.active && <span className="text-red-500 dark:text-red-400">· inactive</span>}
                 </p>
               </div>
               {m.active ? (

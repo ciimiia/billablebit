@@ -42,12 +42,12 @@ export default function RegisterForm() {
   return (
     <form action={formAction} onSubmit={handleSubmit} className="card space-y-4" noValidate>
       <div>
-        <h1 className="text-2xl font-semibold text-slate-900">Create your company</h1>
-        <p className="mt-1 text-sm text-slate-500">You&apos;ll be the admin — invite your team afterwards.</p>
+        <h1 className="text-2xl font-semibold text-slate-900 dark:text-slate-50">Create your company</h1>
+        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">You&apos;ll be the admin — invite your team afterwards.</p>
       </div>
 
       {error && (
-        <p className="flex items-center gap-2 rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-sm text-red-600">
+        <p className="flex items-center gap-2 rounded-lg bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 px-3 py-2 text-sm text-red-600 dark:text-red-400">
           <XIcon className="h-4 w-4 shrink-0" />
           {error}
         </p>
@@ -56,7 +56,7 @@ export default function RegisterForm() {
       <div>
         <label className="label" htmlFor="companyName">Company name</label>
         <div className="relative">
-          <BuildingIcon className="h-[18px] w-[18px] absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+          <BuildingIcon className="h-[18px] w-[18px] absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
           <input
             id="companyName"
             name="companyName"
@@ -73,7 +73,7 @@ export default function RegisterForm() {
       <div>
         <label className="label" htmlFor="name">Your name</label>
         <div className="relative">
-          <UserIcon className="h-[18px] w-[18px] absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+          <UserIcon className="h-[18px] w-[18px] absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
           <input
             id="name"
             name="name"
@@ -89,7 +89,7 @@ export default function RegisterForm() {
       <div>
         <label className="label" htmlFor="email">Email</label>
         <div className="relative">
-          <MailIcon className="h-[18px] w-[18px] absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+          <MailIcon className="h-[18px] w-[18px] absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
           <input
             id="email"
             name="email"
@@ -115,7 +115,7 @@ export default function RegisterForm() {
           onChange={setPassword}
         />
         {password.length > 0 && (
-          <p className={`mt-1.5 flex items-center gap-1.5 text-xs ${lengthOk ? "text-emerald-600" : "text-slate-400"}`}>
+          <p className={`mt-1.5 flex items-center gap-1.5 text-xs ${lengthOk ? "text-emerald-600 dark:text-emerald-400" : "text-slate-400 dark:text-slate-500"}`}>
             <CheckIcon className="h-3 w-3" /> At least 8 characters
           </p>
         )}
@@ -133,16 +133,16 @@ export default function RegisterForm() {
           onChange={setConfirmPassword}
         />
         {confirmPassword.length > 0 && !matchOk && (
-          <p className="mt-1.5 text-xs text-red-500">Passwords don&apos;t match</p>
+          <p className="mt-1.5 text-xs text-red-500 dark:text-red-400">Passwords don&apos;t match</p>
         )}
       </div>
 
-      <label className="flex items-start gap-2.5 text-sm text-slate-600 cursor-pointer">
+      <label className="flex items-start gap-2.5 text-sm text-slate-600 dark:text-slate-400 cursor-pointer">
         <input
           type="checkbox"
           checked={agreed}
           onChange={(e) => setAgreed(e.target.checked)}
-          className="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500/40"
+          className="mt-0.5 h-4 w-4 rounded border-slate-300 dark:border-slate-600 dark:bg-slate-800 text-violet-600 focus:ring-violet-500/40"
         />
         I agree this company will be managed by me as its administrator.
       </label>
@@ -157,13 +157,13 @@ export default function RegisterForm() {
         )}
       </button>
 
-      <p className="flex items-center justify-center gap-1.5 text-xs text-slate-400 pt-1">
+      <p className="flex items-center justify-center gap-1.5 text-xs text-slate-400 dark:text-slate-500 pt-1">
         <ShieldIcon className="h-3.5 w-3.5" /> Passwords are hashed and never stored in plain text
       </p>
 
-      <p className="text-center text-sm text-slate-500 pt-1">
+      <p className="text-center text-sm text-slate-500 dark:text-slate-400 pt-1">
         Already have an account?{" "}
-        <Link href="/login" className="text-indigo-600 hover:underline font-medium">Sign in</Link>
+        <Link href="/login" className="text-violet-600 dark:text-violet-400 hover:underline font-medium">Sign in</Link>
       </p>
     </form>
   );

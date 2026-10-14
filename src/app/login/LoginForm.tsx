@@ -14,12 +14,12 @@ export default function LoginForm() {
   return (
     <form action={formAction} className="card space-y-4" noValidate>
       <div>
-        <h1 className="text-2xl font-semibold text-slate-900">Welcome back</h1>
-        <p className="mt-1 text-sm text-slate-500">Sign in to track your time</p>
+        <h1 className="text-2xl font-semibold text-slate-900 dark:text-slate-50">Welcome back</h1>
+        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Sign in to track your time</p>
       </div>
 
       {state.error && (
-        <p className="flex items-center gap-2 rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-sm text-red-600">
+        <p className="flex items-center gap-2 rounded-lg bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 px-3 py-2 text-sm text-red-600 dark:text-red-400">
           <XIcon className="h-4 w-4 shrink-0" />
           {state.error}
         </p>
@@ -28,7 +28,7 @@ export default function LoginForm() {
       <div>
         <label className="label" htmlFor="email">Email</label>
         <div className="relative">
-          <MailIcon className="h-[18px] w-[18px] absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+          <MailIcon className="h-[18px] w-[18px] absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
           <input
             id="email"
             name="email"
@@ -61,13 +61,13 @@ export default function LoginForm() {
         )}
       </button>
 
-      <p className="flex items-center justify-center gap-1.5 text-xs text-slate-400 pt-1">
+      <p className="flex items-center justify-center gap-1.5 text-xs text-slate-400 dark:text-slate-500 pt-1">
         <ShieldIcon className="h-3.5 w-3.5" /> Your session is encrypted and never shared
       </p>
 
-      <p className="text-center text-sm text-slate-500 pt-1">
+      <p className="text-center text-sm text-slate-500 dark:text-slate-400 pt-1">
         Don&apos;t have an account?{" "}
-        <Link href="/register" className="text-indigo-600 hover:underline font-medium">Sign up</Link>
+        <Link href="/register" className="text-violet-600 dark:text-violet-400 hover:underline font-medium">Sign up</Link>
       </p>
     </form>
   );

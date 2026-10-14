@@ -25,7 +25,7 @@ export default async function ProjectsPage() {
           </div>
           <div>
             <label className="label" htmlFor="color">Color</label>
-            <input id="color" name="color" type="color" defaultValue="#6366f1" className="h-9 w-16 rounded-lg border border-slate-300" />
+            <input id="color" name="color" type="color" defaultValue="#6366f1" className="h-9 w-16 rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-800" />
           </div>
           <button type="submit" className="btn">Create</button>
         </form>
@@ -34,14 +34,14 @@ export default async function ProjectsPage() {
       <div className="card">
         <h2 className="font-medium mb-3">Projects</h2>
         {projects.length === 0 ? (
-          <p className="text-sm text-slate-500">No projects yet.</p>
+          <p className="text-sm text-slate-500 dark:text-slate-400">No projects yet.</p>
         ) : (
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-slate-100 dark:divide-slate-800">
             {projects.map((p) => (
               <li key={p.id} className="py-3 flex items-center justify-between gap-3">
                 <span className="flex items-center gap-2">
                   <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: p.color }} />
-                  <span className={p.archived ? "text-slate-400 line-through" : ""}>{p.name}</span>
+                  <span className={p.archived ? "text-slate-400 dark:text-slate-600 line-through" : ""}>{p.name}</span>
                 </span>
                 {p.archived ? (
                   <form action={restoreProjectAction.bind(null, p.id)}>

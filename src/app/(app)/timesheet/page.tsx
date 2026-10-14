@@ -80,12 +80,12 @@ export default async function TimesheetPage({
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-slate-500">
+              <tr className="text-left text-slate-500 dark:text-slate-400">
                 <th className="py-2 pr-3 font-medium">Project</th>
                 {days.map((d) => (
                   <th key={d.toISOString()} className="py-2 px-2 font-medium text-center">
                     {weekdayLabel(d, offsetMin)}
-                    <div className="text-xs text-slate-400">{monthDayLabel(d, offsetMin)}</div>
+                    <div className="text-xs text-slate-400 dark:text-slate-500">{monthDayLabel(d, offsetMin)}</div>
                   </th>
                 ))}
                 <th className="py-2 pl-3 font-medium text-right">Total</th>
@@ -94,13 +94,13 @@ export default async function TimesheetPage({
             <tbody>
               {rowList.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="py-4 text-center text-slate-500">
+                  <td colSpan={9} className="py-4 text-center text-slate-500 dark:text-slate-400">
                     No entries this week.
                   </td>
                 </tr>
               ) : (
                 rowList.map((r) => (
-                  <tr key={r.key} className="border-t border-slate-100">
+                  <tr key={r.key} className="border-t border-slate-100 dark:border-slate-800">
                     <td className="py-2 pr-3">
                       <span className="inline-flex items-center gap-2">
                         <span className="h-2 w-2 rounded-full" style={{ backgroundColor: r.color }} />
@@ -108,7 +108,7 @@ export default async function TimesheetPage({
                       </span>
                     </td>
                     {r.byDay.map((h, i) => (
-                      <td key={i} className="py-2 px-2 text-center text-slate-600">
+                      <td key={i} className="py-2 px-2 text-center text-slate-600 dark:text-slate-400">
                         {h > 0 ? formatHours(h) : "–"}
                       </td>
                     ))}
@@ -119,7 +119,7 @@ export default async function TimesheetPage({
             </tbody>
             {rowList.length > 0 && (
               <tfoot>
-                <tr className="border-t border-slate-200 font-medium">
+                <tr className="border-t border-slate-200 dark:border-slate-700 font-medium">
                   <td className="py-2 pr-3">Total</td>
                   {colTotals.map((t, i) => (
                     <td key={i} className="py-2 px-2 text-center">{t > 0 ? formatHours(t) : "–"}</td>
@@ -137,22 +137,22 @@ export default async function TimesheetPage({
       <div className="card">
         <h2 className="font-medium mb-3">Entries</h2>
         {entries.length === 0 ? (
-          <p className="text-sm text-slate-500">No entries this week.</p>
+          <p className="text-sm text-slate-500 dark:text-slate-400">No entries this week.</p>
         ) : (
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-slate-100 dark:divide-slate-800">
             {entries.map((e) => (
               <li key={e.id} className="py-3 flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-sm font-medium truncate">
                     {e.project ? e.project.name : "No project"}
-                    {e.note ? <span className="text-slate-500 font-normal"> — {e.note}</span> : null}
+                    {e.note ? <span className="text-slate-500 dark:text-slate-400 font-normal"> — {e.note}</span> : null}
                   </p>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
                     {ymd(e.start, offsetMin)} · {hhmm(e.start, offsetMin)} – {e.end ? hhmm(e.end, offsetMin) : "running"}
                   </p>
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
-                  <span className="text-sm text-slate-600">{formatHours(hoursOf(e))}</span>
+                  <span className="text-sm text-slate-600 dark:text-slate-400">{formatHours(hoursOf(e))}</span>
                   <form action={deleteEntryAction.bind(null, e.id)}>
                     <button type="submit" className="btn-danger">Delete</button>
                   </form>

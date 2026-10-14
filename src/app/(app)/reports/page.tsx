@@ -78,9 +78,9 @@ export default async function ReportsPage({
       <div className="card">
         <h2 className="font-medium mb-3">Per-employee totals</h2>
         {byEmployee.size === 0 ? (
-          <p className="text-sm text-slate-500">No entries match these filters.</p>
+          <p className="text-sm text-slate-500 dark:text-slate-400">No entries match these filters.</p>
         ) : (
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-slate-100 dark:divide-slate-800">
             {[...byEmployee.values()].map((e) => (
               <li key={e.name} className="py-2 flex items-center justify-between">
                 <span className="text-sm">{e.name}</span>
@@ -94,11 +94,11 @@ export default async function ReportsPage({
       <div className="card overflow-x-auto">
         <h2 className="font-medium mb-3">Entries</h2>
         {entries.length === 0 ? (
-          <p className="text-sm text-slate-500">No entries match these filters.</p>
+          <p className="text-sm text-slate-500 dark:text-slate-400">No entries match these filters.</p>
         ) : (
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-slate-500">
+              <tr className="text-left text-slate-500 dark:text-slate-400">
                 <th className="py-2 pr-3 font-medium">Employee</th>
                 <th className="py-2 pr-3 font-medium">Project</th>
                 <th className="py-2 pr-3 font-medium">Date</th>
@@ -110,14 +110,14 @@ export default async function ReportsPage({
             </thead>
             <tbody>
               {entries.map((e) => (
-                <tr key={e.id} className="border-t border-slate-100">
+                <tr key={e.id} className="border-t border-slate-100 dark:border-slate-800">
                   <td className="py-2 pr-3">{e.user.name}</td>
                   <td className="py-2 pr-3">{e.project?.name ?? "–"}</td>
                   <td className="py-2 pr-3">{ymd(e.start, offsetMin)}</td>
                   <td className="py-2 pr-3">{hhmm(e.start, offsetMin)}</td>
                   <td className="py-2 pr-3">{e.end ? hhmm(e.end, offsetMin) : "running"}</td>
                   <td className="py-2 pr-3 text-right">{formatHours(hoursOf(e))}</td>
-                  <td className="py-2 pl-3 text-slate-500">{e.note}</td>
+                  <td className="py-2 pl-3 text-slate-500 dark:text-slate-400">{e.note}</td>
                 </tr>
               ))}
             </tbody>

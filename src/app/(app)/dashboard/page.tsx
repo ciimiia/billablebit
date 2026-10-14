@@ -43,7 +43,7 @@ export default async function DashboardPage() {
         {runningEntry ? (
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-slate-500">
+              <p className="text-sm text-slate-500 dark:text-slate-400">
                 {runningEntry.project ? runningEntry.project.name : "No project"}
                 {runningEntry.note ? ` — ${runningEntry.note}` : ""}
               </p>
@@ -79,11 +79,11 @@ export default async function DashboardPage() {
 
       <div className="grid grid-cols-2 gap-4">
         <div className="card">
-          <p className="text-sm text-slate-500">Today</p>
+          <p className="text-sm text-slate-500 dark:text-slate-400">Today</p>
           <p className="text-2xl font-semibold mt-1">{formatHours(todayTotal)}</p>
         </div>
         <div className="card">
-          <p className="text-sm text-slate-500">This week</p>
+          <p className="text-sm text-slate-500 dark:text-slate-400">This week</p>
           <p className="text-2xl font-semibold mt-1">{formatHours(weekTotal)}</p>
         </div>
       </div>
@@ -91,9 +91,9 @@ export default async function DashboardPage() {
       <div className="card">
         <h2 className="font-medium mb-3">This week&apos;s entries</h2>
         {weekEntries.length === 0 ? (
-          <p className="text-sm text-slate-500">No entries yet this week.</p>
+          <p className="text-sm text-slate-500 dark:text-slate-400">No entries yet this week.</p>
         ) : (
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-slate-100 dark:divide-slate-800">
             {weekEntries.map((e) => (
               <li key={e.id} className="py-3 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
@@ -104,15 +104,15 @@ export default async function DashboardPage() {
                   <div className="min-w-0">
                     <p className="text-sm font-medium truncate">
                       {e.project ? e.project.name : "No project"}
-                      {e.note ? <span className="text-slate-500 font-normal"> — {e.note}</span> : null}
+                      {e.note ? <span className="text-slate-500 dark:text-slate-400 font-normal"> — {e.note}</span> : null}
                     </p>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
                       {hhmm(e.start, offsetMin)} – {e.end ? hhmm(e.end, offsetMin) : "running"}
                     </p>
                   </div>
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
-                  <span className="text-sm text-slate-600">{formatHours(dur(e.start, effectiveEnd(e)))}</span>
+                  <span className="text-sm text-slate-600 dark:text-slate-400">{formatHours(dur(e.start, effectiveEnd(e)))}</span>
                   <form action={deleteEntryAction.bind(null, e.id)}>
                     <button type="submit" className="btn-danger">Delete</button>
                   </form>
