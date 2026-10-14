@@ -1,0 +1,167 @@
+import Link from "next/link";
+import { prisma } from "@/lib/db";
+import { requireUser } from "@/lib/session";
+import { getOffsetMinutes, startOfWeek, addDays, ymd, weekdayLabel, monthDayLabel, dur, formatHours, hhmm } from "@/lib/tz";
+import { deleteEntryAction } from "../dashboard/actions";
+import ManualEntryForm from "./ManualEntryForm";
+
+export const dynamic = "force-dynamic";
+
+export default async function TimesheetPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ w?: string }>;
+}) {
+  const user = await requireUser();
+  const offsetMin = await getOffsetMinutes();
+  const { w } = await searchParams;
+
+  const anchor = w ? new Date(`${w}T12:00:00Z`) : new Date();
+  const weekStart = startOfWeek(anchor, offsetMin);
+  const weekEnd = addDays(weekStart, 7);
+  const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
+
+  const [entries, projects] = await Promise.all([
+    prisma.timeEntry.findMany({
+      where: { userId: user.id, start: { gte: weekStart, lt: weekEnd } },
+      include: { project: true },
+      orderBy: { start: "asc" },
+    }),
+    prisma.project.findMany({
+      where: { companyId: user.companyId, archived: false },
+      orderBy: { name: "asc" },
+    }),
+  ]);
+
+  const now = new Date();
+  const hoursOf = (e: { start: Date; end: Date | null }) => dur(e.start, e.end ?? now);
+
+  type Row = { key: string; label: string; color: string; byDay: number[] };
+  const rows = new Map<string, Row>();
+
+  for (const e of entries) {
+    const key = e.projectId ?? "none";
+    if (!rows.has(key)) {
+      rows.set(key, {
+        key,
+        label: e.project ? e.project.name : "No project",
+        color: e.project?.color ?? "#94a3b8",
+        byDay: Array(7).fill(0),
+      });
+    }
+    const dayIndex = days.findIndex((d) => ymd(d, offsetMin) === ymd(e.start, offsetMin));
+    if (dayIndex >= 0) {
+      rows.get(key)!.byDay[dayIndex] += hoursOf(e);
+    }
+  }
+
+  const rowList = [...rows.values()];
+  const colTotals = Array(7)
+    .fill(0)
+    .map((_, i) => rowList.reduce((sum, r) => sum + r.byDay[i], 0));
+  const grandTotal = colTotals.reduce((a, b) => a + b, 0);
+
+  const prevWeek = ymd(addDays(weekStart, -7), offsetMin);
+  const nextWeek = ymd(addDays(weekStart, 7), offsetMin);
+
+  return (
+    <div className="space-y-6">
+      <div className="card">
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="font-medium">
+            Week of {monthDayLabel(weekStart, offsetMin)} – {monthDayLabel(addDays(weekStart, 6), offsetMin)}
+          </h2>
+          <div className="flex gap-2">
+            <Link href={`/timesheet?w=${prevWeek}`} className="btn-ghost">← Prev</Link>
+            <Link href={`/timesheet?w=${nextWeek}`} className="btn-ghost">Next →</Link>
+          </div>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-left text-slate-500">
+                <th className="py-2 pr-3 font-medium">Project</th>
+                {days.map((d) => (
+                  <th key={d.toISOString()} className="py-2 px-2 font-medium text-center">
+                    {weekdayLabel(d, offsetMin)}
+                    <div className="text-xs text-slate-400">{monthDayLabel(d, offsetMin)}</div>
+                  </th>
+                ))}
+                <th className="py-2 pl-3 font-medium text-right">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rowList.length === 0 ? (
+                <tr>
+                  <td colSpan={9} className="py-4 text-center text-slate-500">
+                    No entries this week.
+                  </td>
+                </tr>
+              ) : (
+                rowList.map((r) => (
+                  <tr key={r.key} className="border-t border-slate-100">
+                    <td className="py-2 pr-3">
+                      <span className="inline-flex items-center gap-2">
+                        <span className="h-2 w-2 rounded-full" style={{ backgroundColor: r.color }} />
+                        {r.label}
+                      </span>
+                    </td>
+                    {r.byDay.map((h, i) => (
+                      <td key={i} className="py-2 px-2 text-center text-slate-600">
+                        {h > 0 ? formatHours(h) : "–"}
+                      </td>
+                    ))}
+                    <td className="py-2 pl-3 text-right font-medium">{formatHours(r.byDay.reduce((a, b) => a + b, 0))}</td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+            {rowList.length > 0 && (
+              <tfoot>
+                <tr className="border-t border-slate-200 font-medium">
+                  <td className="py-2 pr-3">Total</td>
+                  {colTotals.map((t, i) => (
+                    <td key={i} className="py-2 px-2 text-center">{t > 0 ? formatHours(t) : "–"}</td>
+                  ))}
+                  <td className="py-2 pl-3 text-right">{formatHours(grandTotal)}</td>
+                </tr>
+              </tfoot>
+            )}
+          </table>
+        </div>
+      </div>
+
+      <ManualEntryForm projects={projects} />
+
+      <div className="card">
+        <h2 className="font-medium mb-3">Entries</h2>
+        {entries.length === 0 ? (
+          <p className="text-sm text-slate-500">No entries this week.</p>
+        ) : (
+          <ul className="divide-y divide-slate-100">
+            {entries.map((e) => (
+              <li key={e.id} className="py-3 flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium truncate">
+                    {e.project ? e.project.name : "No project"}
+                    {e.note ? <span className="text-slate-500 font-normal"> — {e.note}</span> : null}
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    {ymd(e.start, offsetMin)} · {hhmm(e.start, offsetMin)} – {e.end ? hhmm(e.end, offsetMin) : "running"}
+                  </p>
+                </div>
+                <div className="flex items-center gap-3 shrink-0">
+                  <span className="text-sm text-slate-600">{formatHours(hoursOf(e))}</span>
+                  <form action={deleteEntryAction.bind(null, e.id)}>
+                    <button type="submit" className="btn-danger">Delete</button>
+                  </form>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </div>
+  );
+}

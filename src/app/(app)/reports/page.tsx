@@ -1,0 +1,129 @@
+import { redirect } from "next/navigation";
+import { prisma } from "@/lib/db";
+import { requireUser } from "@/lib/session";
+import { getOffsetMinutes, ymd, hhmm, dur, formatHours } from "@/lib/tz";
+import { buildWhere } from "@/lib/reportQuery";
+
+export const dynamic = "force-dynamic";
+
+export default async function ReportsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ from?: string; to?: string; userId?: string; projectId?: string }>;
+}) {
+  const admin = await requireUser();
+  if (admin.role !== "ADMIN") redirect("/dashboard");
+
+  const offsetMin = await getOffsetMinutes();
+  const filters = await searchParams;
+  const where = buildWhere(filters, offsetMin, admin.companyId);
+
+  const [entries, users, projects] = await Promise.all([
+    prisma.timeEntry.findMany({ where, include: { user: true, project: true }, orderBy: { start: "desc" } }),
+    prisma.user.findMany({ where: { companyId: admin.companyId }, orderBy: { name: "asc" } }),
+    prisma.project.findMany({ where: { companyId: admin.companyId }, orderBy: { name: "asc" } }),
+  ]);
+
+  const now = new Date();
+  const hoursOf = (e: { start: Date; end: Date | null }) => dur(e.start, e.end ?? now);
+
+  const byEmployee = new Map<string, { name: string; hours: number }>();
+  for (const e of entries) {
+    const cur = byEmployee.get(e.userId) ?? { name: e.user.name, hours: 0 };
+    cur.hours += hoursOf(e);
+    byEmployee.set(e.userId, cur);
+  }
+
+  const exportQuery = new URLSearchParams(
+    Object.entries(filters).filter(([, v]) => v) as [string, string][]
+  ).toString();
+
+  return (
+    <div className="space-y-6">
+      <div className="card">
+        <form className="flex flex-wrap items-end gap-3">
+          <div>
+            <label className="label" htmlFor="from">From</label>
+            <input id="from" name="from" type="date" defaultValue={filters.from} className="inp" />
+          </div>
+          <div>
+            <label className="label" htmlFor="to">To</label>
+            <input id="to" name="to" type="date" defaultValue={filters.to} className="inp" />
+          </div>
+          <div className="min-w-[160px]">
+            <label className="label" htmlFor="userId">Employee</label>
+            <select id="userId" name="userId" defaultValue={filters.userId ?? ""} className="inp">
+              <option value="">All employees</option>
+              {users.map((u) => (
+                <option key={u.id} value={u.id}>{u.name}</option>
+              ))}
+            </select>
+          </div>
+          <div className="min-w-[160px]">
+            <label className="label" htmlFor="projectId">Project</label>
+            <select id="projectId" name="projectId" defaultValue={filters.projectId ?? ""} className="inp">
+              <option value="">All projects</option>
+              {projects.map((p) => (
+                <option key={p.id} value={p.id}>{p.name}</option>
+              ))}
+            </select>
+          </div>
+          <button type="submit" className="btn">Filter</button>
+          <a href={`/api/csv${exportQuery ? `?${exportQuery}` : ""}`} className="btn-ghost">
+            Export CSV
+          </a>
+        </form>
+      </div>
+
+      <div className="card">
+        <h2 className="font-medium mb-3">Per-employee totals</h2>
+        {byEmployee.size === 0 ? (
+          <p className="text-sm text-slate-500">No entries match these filters.</p>
+        ) : (
+          <ul className="divide-y divide-slate-100">
+            {[...byEmployee.values()].map((e) => (
+              <li key={e.name} className="py-2 flex items-center justify-between">
+                <span className="text-sm">{e.name}</span>
+                <span className="text-sm font-medium">{formatHours(e.hours)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <div className="card overflow-x-auto">
+        <h2 className="font-medium mb-3">Entries</h2>
+        {entries.length === 0 ? (
+          <p className="text-sm text-slate-500">No entries match these filters.</p>
+        ) : (
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-left text-slate-500">
+                <th className="py-2 pr-3 font-medium">Employee</th>
+                <th className="py-2 pr-3 font-medium">Project</th>
+                <th className="py-2 pr-3 font-medium">Date</th>
+                <th className="py-2 pr-3 font-medium">Start</th>
+                <th className="py-2 pr-3 font-medium">End</th>
+                <th className="py-2 pr-3 font-medium text-right">Hours</th>
+                <th className="py-2 pl-3 font-medium">Note</th>
+              </tr>
+            </thead>
+            <tbody>
+              {entries.map((e) => (
+                <tr key={e.id} className="border-t border-slate-100">
+                  <td className="py-2 pr-3">{e.user.name}</td>
+                  <td className="py-2 pr-3">{e.project?.name ?? "–"}</td>
+                  <td className="py-2 pr-3">{ymd(e.start, offsetMin)}</td>
+                  <td className="py-2 pr-3">{hhmm(e.start, offsetMin)}</td>
+                  <td className="py-2 pr-3">{e.end ? hhmm(e.end, offsetMin) : "running"}</td>
+                  <td className="py-2 pr-3 text-right">{formatHours(hoursOf(e))}</td>
+                  <td className="py-2 pl-3 text-slate-500">{e.note}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </div>
+  );
+}
