@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/session";
 import { getOffsetMinutes, parse } from "@/lib/tz";
+import { hasOverlap } from "@/lib/entryValidation";
 
 export type ManualEntryState = { error?: string };
 
@@ -36,8 +37,25 @@ export async function createManualEntryAction(
     return { error: "End time must be after start time." };
   }
 
+  if (await hasOverlap(user.id, start, end)) {
+    return { error: "This overlaps with another time entry." };
+  }
+
+  const tagIds = formData.getAll("tagIds").map(String);
+  const tags = tagIds.length
+    ? await prisma.tag.findMany({ where: { id: { in: tagIds }, organizationId: user.organizationId }, select: { id: true } })
+    : [];
+
   await prisma.timeEntry.create({
-    data: { userId: user.id, organizationId: user.organizationId, projectId, note, start, end },
+    data: {
+      userId: user.id,
+      organizationId: user.organizationId,
+      projectId,
+      note,
+      start,
+      end,
+      tags: { connect: tags.map((t) => ({ id: t.id })) },
+    },
   });
 
   revalidatePath("/timesheet");

@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/session";
 import { getOffsetMinutes, startOfWeek, addDays, ymd, weekdayLabel, monthDayLabel, dur, formatHours, hhmm } from "@/lib/tz";
 import { deleteEntryAction } from "../dashboard/actions";
+import EditEntryModal from "@/components/EditEntryModal";
 import ManualEntryForm from "./ManualEntryForm";
 
 export const dynamic = "force-dynamic";
@@ -21,14 +22,18 @@ export default async function TimesheetPage({
   const weekEnd = addDays(weekStart, 7);
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
 
-  const [entries, projects] = await Promise.all([
+  const [entries, projects, tags] = await Promise.all([
     prisma.timeEntry.findMany({
       where: { userId: user.id, start: { gte: weekStart, lt: weekEnd } },
-      include: { project: true },
+      include: { project: true, tags: true },
       orderBy: { start: "asc" },
     }),
     prisma.project.findMany({
       where: { organizationId: user.organizationId, archived: false },
+      orderBy: { name: "asc" },
+    }),
+    prisma.tag.findMany({
+      where: { organizationId: user.organizationId },
       orderBy: { name: "asc" },
     }),
   ]);
@@ -132,7 +137,7 @@ export default async function TimesheetPage({
         </div>
       </div>
 
-      <ManualEntryForm projects={projects} />
+      <ManualEntryForm projects={projects} tags={tags} />
 
       <div className="card">
         <h2 className="font-medium mb-3">Entries</h2>
@@ -150,9 +155,35 @@ export default async function TimesheetPage({
                   <p className="text-xs text-slate-500 dark:text-slate-400">
                     {ymd(e.start, offsetMin)} · {hhmm(e.start, offsetMin)} – {e.end ? hhmm(e.end, offsetMin) : "running"}
                   </p>
+                  {e.tags.length > 0 && (
+                    <div className="mt-1 flex flex-wrap gap-1">
+                      {e.tags.map((t) => (
+                        <span
+                          key={t.id}
+                          className="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700"
+                        >
+                          <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: t.color }} />
+                          {t.name}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
                   <span className="text-sm text-slate-600 dark:text-slate-400">{formatHours(hoursOf(e))}</span>
+                  <EditEntryModal
+                    entry={{
+                      id: e.id,
+                      date: ymd(e.start, offsetMin),
+                      from: hhmm(e.start, offsetMin),
+                      to: e.end ? hhmm(e.end, offsetMin) : "",
+                      projectId: e.projectId ?? "",
+                      tagIds: e.tags.map((t) => t.id),
+                      note: e.note,
+                    }}
+                    projects={projects}
+                    tags={tags}
+                  />
                   <form action={deleteEntryAction.bind(null, e.id)}>
                     <button type="submit" className="btn-danger">Delete</button>
                   </form>

@@ -1,7 +1,9 @@
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/session";
-import { getOffsetMinutes, startOfDay, startOfWeek, addDays, hhmm, dur, formatHours } from "@/lib/tz";
+import { getOffsetMinutes, startOfDay, startOfWeek, addDays, ymd, hhmm, dur, formatHours } from "@/lib/tz";
 import Timer from "@/components/Timer";
+import TagCheckboxes from "@/components/TagCheckboxes";
+import EditEntryModal from "@/components/EditEntryModal";
 import { clockInAction, clockOutAction, deleteEntryAction } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -16,15 +18,19 @@ export default async function DashboardPage() {
   const weekStart = startOfWeek(now, offsetMin);
   const weekEnd = addDays(weekStart, 7);
 
-  const [projects, runningEntry, weekEntries] = await Promise.all([
+  const [projects, tags, runningEntry, weekEntries] = await Promise.all([
     prisma.project.findMany({
       where: { organizationId: user.organizationId, archived: false },
+      orderBy: { name: "asc" },
+    }),
+    prisma.tag.findMany({
+      where: { organizationId: user.organizationId },
       orderBy: { name: "asc" },
     }),
     prisma.timeEntry.findFirst({ where: { userId: user.id, end: null }, include: { project: true } }),
     prisma.timeEntry.findMany({
       where: { userId: user.id, start: { gte: weekStart, lt: weekEnd } },
-      include: { project: true },
+      include: { project: true, tags: true },
       orderBy: { start: "desc" },
     }),
   ]);
@@ -58,21 +64,29 @@ export default async function DashboardPage() {
             </form>
           </div>
         ) : (
-          <form action={clockInAction} className="flex flex-wrap items-end gap-3">
-            <div className="flex-1 min-w-[160px]">
-              <label className="label" htmlFor="projectId">Project</label>
-              <select id="projectId" name="projectId" className="inp">
-                <option value="">No project</option>
-                {projects.map((p) => (
-                  <option key={p.id} value={p.id}>{p.name}</option>
-                ))}
-              </select>
+          <form action={clockInAction} className="space-y-3">
+            <div className="flex flex-wrap items-end gap-3">
+              <div className="flex-1 min-w-[160px]">
+                <label className="label" htmlFor="projectId">Project</label>
+                <select id="projectId" name="projectId" className="inp">
+                  <option value="">No project</option>
+                  {projects.map((p) => (
+                    <option key={p.id} value={p.id}>{p.name}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="flex-[2] min-w-[200px]">
+                <label className="label" htmlFor="note">Note</label>
+                <input id="note" name="note" type="text" className="inp" placeholder="What are you working on?" />
+              </div>
+              <button type="submit" className="btn">Clock in</button>
             </div>
-            <div className="flex-[2] min-w-[200px]">
-              <label className="label" htmlFor="note">Note</label>
-              <input id="note" name="note" type="text" className="inp" placeholder="What are you working on?" />
-            </div>
-            <button type="submit" className="btn">Clock in</button>
+            {tags.length > 0 && (
+              <div>
+                <label className="label">Tags</label>
+                <TagCheckboxes tags={tags} />
+              </div>
+            )}
           </form>
         )}
       </div>
@@ -109,10 +123,36 @@ export default async function DashboardPage() {
                     <p className="text-xs text-slate-500 dark:text-slate-400">
                       {hhmm(e.start, offsetMin)} – {e.end ? hhmm(e.end, offsetMin) : "running"}
                     </p>
+                    {e.tags.length > 0 && (
+                      <div className="mt-1 flex flex-wrap gap-1">
+                        {e.tags.map((t) => (
+                          <span
+                            key={t.id}
+                            className="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700"
+                          >
+                            <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: t.color }} />
+                            {t.name}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
                   <span className="text-sm text-slate-600 dark:text-slate-400">{formatHours(dur(e.start, effectiveEnd(e)))}</span>
+                  <EditEntryModal
+                    entry={{
+                      id: e.id,
+                      date: ymd(e.start, offsetMin),
+                      from: hhmm(e.start, offsetMin),
+                      to: e.end ? hhmm(e.end, offsetMin) : "",
+                      projectId: e.projectId ?? "",
+                      tagIds: e.tags.map((t) => t.id),
+                      note: e.note,
+                    }}
+                    projects={projects}
+                    tags={tags}
+                  />
                   <form action={deleteEntryAction.bind(null, e.id)}>
                     <button type="submit" className="btn-danger">Delete</button>
                   </form>

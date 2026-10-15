@@ -92,6 +92,15 @@ export function CopyIcon({ className = "h-4 w-4" }: IconProps) {
   );
 }
 
+export function PencilIcon({ className = "h-4 w-4" }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={className}>
+      <path d="M4 20l.9-3.6a2 2 0 01.53-.94L16.17 4.72a1.5 1.5 0 012.12 0l1 1a1.5 1.5 0 010 2.12L8.54 18.57a2 2 0 01-.94.53L4 20z" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+      <path d="M14.5 6.5l3 3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 export function XIcon({ className = "h-4 w-4" }: IconProps) {
   return (
     <svg viewBox="0 0 24 24" fill="none" className={className}>

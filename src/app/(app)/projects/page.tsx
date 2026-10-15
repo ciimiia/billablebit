@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/session";
 import { createProjectAction, archiveProjectAction, restoreProjectAction } from "./actions";
+import { deleteTagAction } from "./tagActions";
+import TagForm from "./TagForm";
 
 export const dynamic = "force-dynamic";
 
@@ -9,10 +11,16 @@ export default async function ProjectsPage() {
   const user = await requireUser();
   if (user.role !== "ADMIN") redirect("/dashboard");
 
-  const projects = await prisma.project.findMany({
-    where: { organizationId: user.organizationId },
-    orderBy: [{ archived: "asc" }, { name: "asc" }],
-  });
+  const [projects, tags] = await Promise.all([
+    prisma.project.findMany({
+      where: { organizationId: user.organizationId },
+      orderBy: [{ archived: "asc" }, { name: "asc" }],
+    }),
+    prisma.tag.findMany({
+      where: { organizationId: user.organizationId },
+      orderBy: { name: "asc" },
+    }),
+  ]);
 
   return (
     <div className="space-y-6">
@@ -56,6 +64,34 @@ export default async function ProjectsPage() {
             ))}
           </ul>
         )}
+      </div>
+
+      <div className="card space-y-4">
+        <div>
+          <h2 className="font-medium mb-3">New tag</h2>
+          <TagForm />
+        </div>
+
+        <div className="border-t border-slate-100 dark:border-slate-800 pt-4">
+          <h2 className="font-medium mb-3">Tags</h2>
+          {tags.length === 0 ? (
+            <p className="text-sm text-slate-500 dark:text-slate-400">No tags yet.</p>
+          ) : (
+            <ul className="flex flex-wrap gap-2">
+              {tags.map((t) => (
+                <li key={t.id} className="inline-flex items-center gap-2 rounded-full border border-slate-200 dark:border-slate-700 pl-3 pr-1.5 py-1 text-sm">
+                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: t.color }} />
+                  {t.name}
+                  <form action={deleteTagAction.bind(null, t.id)}>
+                    <button type="submit" className="text-slate-400 dark:text-slate-500 hover:text-red-500 dark:hover:text-red-400 px-1 text-xs" aria-label={`Delete ${t.name}`}>
+                      ×
+                    </button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </div>
     </div>
   );

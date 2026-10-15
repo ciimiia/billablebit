@@ -27,6 +27,7 @@ export async function GET(req: NextRequest) {
       to: params.get("to") ?? undefined,
       userId: params.get("userId") ?? undefined,
       projectId: params.get("projectId") ?? undefined,
+      tagId: params.get("tagId") ?? undefined,
     },
     offsetMin,
     user.organizationId
@@ -34,12 +35,12 @@ export async function GET(req: NextRequest) {
 
   const entries = await prisma.timeEntry.findMany({
     where,
-    include: { user: true, project: true },
+    include: { user: true, project: true, tags: true },
     orderBy: { start: "asc" },
   });
 
   const now = new Date();
-  const header = ["Employee", "Email", "Project", "Date", "Start", "End", "Hours", "Note"];
+  const header = ["Employee", "Email", "Project", "Date", "Start", "End", "Hours", "Tags", "Note"];
   const rows = entries.map((e) =>
     [
       e.user.name,
@@ -49,6 +50,7 @@ export async function GET(req: NextRequest) {
       hhmm(e.start, offsetMin),
       e.end ? hhmm(e.end, offsetMin) : "",
       dur(e.start, e.end ?? now).toFixed(2),
+      e.tags.map((t) => t.name).join("; "),
       e.note,
     ].map(csvCell)
   );

@@ -3,6 +3,16 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/session";
+import { getOffsetMinutes, parse } from "@/lib/tz";
+import { hasOverlap } from "@/lib/entryValidation";
+
+export type EntryFormState = { error?: string; success?: boolean };
+
+async function validTagIds(tagIds: string[], organizationId: string): Promise<string[]> {
+  if (tagIds.length === 0) return [];
+  const tags = await prisma.tag.findMany({ where: { id: { in: tagIds }, organizationId }, select: { id: true } });
+  return tags.map((t) => t.id);
+}
 
 export async function clockInAction(formData: FormData) {
   const user = await requireUser();
@@ -18,9 +28,17 @@ export async function clockInAction(formData: FormData) {
     if (!project) throw new Error("Project not found.");
   }
   const note = String(formData.get("note") ?? "").trim();
+  const tagIds = await validTagIds(formData.getAll("tagIds").map(String), user.organizationId);
 
   await prisma.timeEntry.create({
-    data: { userId: user.id, organizationId: user.organizationId, projectId, note, start: new Date() },
+    data: {
+      userId: user.id,
+      organizationId: user.organizationId,
+      projectId,
+      note,
+      start: new Date(),
+      tags: { connect: tagIds.map((id) => ({ id })) },
+    },
   });
 
   revalidatePath("/dashboard");
@@ -53,4 +71,54 @@ export async function deleteEntryAction(entryId: string) {
 
   revalidatePath("/dashboard");
   revalidatePath("/timesheet");
+}
+
+export async function updateEntryAction(_prev: EntryFormState, formData: FormData): Promise<EntryFormState> {
+  const user = await requireUser();
+  const offsetMin = await getOffsetMinutes();
+
+  const entryId = String(formData.get("entryId") ?? "");
+  const entry = await prisma.timeEntry.findUnique({ where: { id: entryId } });
+  if (!entry) return { error: "Entry not found." };
+
+  const isOwnEntry = entry.userId === user.id;
+  const isOrganizationAdmin = user.role === "ADMIN" && entry.organizationId === user.organizationId;
+  if (!isOwnEntry && !isOrganizationAdmin) return { error: "Not allowed." };
+
+  const date = String(formData.get("date") ?? "");
+  const from = String(formData.get("from") ?? "");
+  const to = String(formData.get("to") ?? "");
+  const projectId = String(formData.get("projectId") ?? "") || null;
+  const note = String(formData.get("note") ?? "").trim();
+
+  if (!date || !from) {
+    return { error: "Date and start time are required." };
+  }
+
+  const start = parse(date, from, offsetMin);
+  const end = to ? parse(date, to, offsetMin) : null;
+
+  if (end && end <= start) {
+    return { error: "End time must be after start time." };
+  }
+
+  if (projectId) {
+    const project = await prisma.project.findFirst({ where: { id: projectId, organizationId: entry.organizationId } });
+    if (!project) return { error: "Project not found." };
+  }
+
+  if (await hasOverlap(entry.userId, start, end, entry.id)) {
+    return { error: "This overlaps with another time entry." };
+  }
+
+  const tagIds = await validTagIds(formData.getAll("tagIds").map(String), entry.organizationId);
+
+  await prisma.timeEntry.update({
+    where: { id: entryId },
+    data: { start, end, projectId, note, tags: { set: tagIds.map((id) => ({ id })) } },
+  });
+
+  revalidatePath("/dashboard");
+  revalidatePath("/timesheet");
+  return { success: true };
 }

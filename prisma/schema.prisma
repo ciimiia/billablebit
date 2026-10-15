@@ -21,6 +21,7 @@ model Organization {
   projects    Project[]
   timeEntries TimeEntry[]
   invites     Invite[]
+  tags        Tag[]
 }
 
 model User {
@@ -61,8 +62,21 @@ model TimeEntry {
   note           String       @default("")
   start          DateTime
   end            DateTime?
+  tags           Tag[]
 
   @@index([userId, start])
+  @@index([organizationId])
+}
+
+model Tag {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  name           String
+  color          String       @default("#6366f1")
+  timeEntries    TimeEntry[]
+
+  @@unique([organizationId, name])
   @@index([organizationId])
 }
 

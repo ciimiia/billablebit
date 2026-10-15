@@ -2,10 +2,17 @@
 
 import { useActionState } from "react";
 import { createManualEntryAction, type ManualEntryState } from "./actions";
+import TagCheckboxes from "@/components/TagCheckboxes";
 
 const initialState: ManualEntryState = {};
 
-export default function ManualEntryForm({ projects }: { projects: { id: string; name: string }[] }) {
+export default function ManualEntryForm({
+  projects,
+  tags,
+}: {
+  projects: { id: string; name: string }[];
+  tags: { id: string; name: string; color: string }[];
+}) {
   const [state, formAction, pending] = useActionState(createManualEntryAction, initialState);
 
   return (
@@ -48,6 +55,13 @@ export default function ManualEntryForm({ projects }: { projects: { id: string; 
           {pending ? "Adding..." : "Add"}
         </button>
       </div>
+
+      {tags.length > 0 && (
+        <div>
+          <label className="label">Tags</label>
+          <TagCheckboxes tags={tags} />
+        </div>
+      )}
     </form>
   );
 }

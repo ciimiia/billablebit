@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export default async function ReportsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ from?: string; to?: string; userId?: string; projectId?: string }>;
+  searchParams: Promise<{ from?: string; to?: string; userId?: string; projectId?: string; tagId?: string }>;
 }) {
   const admin = await requireUser();
   if (admin.role !== "ADMIN") redirect("/dashboard");
@@ -18,10 +18,11 @@ export default async function ReportsPage({
   const filters = await searchParams;
   const where = buildWhere(filters, offsetMin, admin.organizationId);
 
-  const [entries, users, projects] = await Promise.all([
-    prisma.timeEntry.findMany({ where, include: { user: true, project: true }, orderBy: { start: "desc" } }),
+  const [entries, users, projects, tags] = await Promise.all([
+    prisma.timeEntry.findMany({ where, include: { user: true, project: true, tags: true }, orderBy: { start: "desc" } }),
     prisma.user.findMany({ where: { organizationId: admin.organizationId }, orderBy: { name: "asc" } }),
     prisma.project.findMany({ where: { organizationId: admin.organizationId }, orderBy: { name: "asc" } }),
+    prisma.tag.findMany({ where: { organizationId: admin.organizationId }, orderBy: { name: "asc" } }),
   ]);
 
   const now = new Date();
@@ -68,6 +69,17 @@ export default async function ReportsPage({
               ))}
             </select>
           </div>
+          {tags.length > 0 && (
+            <div className="min-w-[160px]">
+              <label className="label" htmlFor="tagId">Tag</label>
+              <select id="tagId" name="tagId" defaultValue={filters.tagId ?? ""} className="inp">
+                <option value="">All tags</option>
+                {tags.map((t) => (
+                  <option key={t.id} value={t.id}>{t.name}</option>
+                ))}
+              </select>
+            </div>
+          )}
           <button type="submit" className="btn">Filter</button>
           <a href={`/api/csv${exportQuery ? `?${exportQuery}` : ""}`} className="btn-ghost">
             Export CSV
@@ -105,6 +117,7 @@ export default async function ReportsPage({
                 <th className="py-2 pr-3 font-medium">Start</th>
                 <th className="py-2 pr-3 font-medium">End</th>
                 <th className="py-2 pr-3 font-medium text-right">Hours</th>
+                <th className="py-2 pr-3 font-medium">Tags</th>
                 <th className="py-2 pl-3 font-medium">Note</th>
               </tr>
             </thead>
@@ -117,6 +130,21 @@ export default async function ReportsPage({
                   <td className="py-2 pr-3">{hhmm(e.start, offsetMin)}</td>
                   <td className="py-2 pr-3">{e.end ? hhmm(e.end, offsetMin) : "running"}</td>
                   <td className="py-2 pr-3 text-right">{formatHours(hoursOf(e))}</td>
+                  <td className="py-2 pr-3">
+                    {e.tags.length > 0 && (
+                      <div className="flex flex-wrap gap-1">
+                        {e.tags.map((t) => (
+                          <span
+                            key={t.id}
+                            className="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700"
+                          >
+                            <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: t.color }} />
+                            {t.name}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </td>
                   <td className="py-2 pl-3 text-slate-500 dark:text-slate-400">{e.note}</td>
                 </tr>
               ))}
