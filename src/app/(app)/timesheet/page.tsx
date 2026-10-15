@@ -25,11 +25,12 @@ export default async function TimesheetPage({
   const [entries, projects, tags] = await Promise.all([
     prisma.timeEntry.findMany({
       where: { userId: user.id, start: { gte: weekStart, lt: weekEnd } },
-      include: { project: true, tags: true },
+      include: { project: { include: { client: true } }, task: true, tags: true },
       orderBy: { start: "asc" },
     }),
     prisma.project.findMany({
       where: { organizationId: user.organizationId, archived: false },
+      include: { client: true, tasks: { where: { archived: false }, orderBy: { name: "asc" } } },
       orderBy: { name: "asc" },
     }),
     prisma.tag.findMany({
@@ -41,7 +42,7 @@ export default async function TimesheetPage({
   const now = new Date();
   const hoursOf = (e: { start: Date; end: Date | null }) => dur(e.start, e.end ?? now);
 
-  type Row = { key: string; label: string; color: string; byDay: number[] };
+  type Row = { key: string; label: string; clientName: string | null; color: string; byDay: number[] };
   const rows = new Map<string, Row>();
 
   for (const e of entries) {
@@ -50,6 +51,7 @@ export default async function TimesheetPage({
       rows.set(key, {
         key,
         label: e.project ? e.project.name : "No project",
+        clientName: e.project?.client?.name ?? null,
         color: e.project?.color ?? "#94a3b8",
         byDay: Array(7).fill(0),
       });
@@ -108,8 +110,13 @@ export default async function TimesheetPage({
                   <tr key={r.key} className="border-t border-slate-100 dark:border-slate-800">
                     <td className="py-2 pr-3">
                       <span className="inline-flex items-center gap-2">
-                        <span className="h-2 w-2 rounded-full" style={{ backgroundColor: r.color }} />
-                        {r.label}
+                        <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: r.color }} />
+                        <span>
+                          {r.label}
+                          {r.clientName && (
+                            <span className="block text-xs text-slate-400 dark:text-slate-500">{r.clientName}</span>
+                          )}
+                        </span>
                       </span>
                     </td>
                     {r.byDay.map((h, i) => (
@@ -150,6 +157,10 @@ export default async function TimesheetPage({
                 <div className="min-w-0">
                   <p className="text-sm font-medium truncate">
                     {e.project ? e.project.name : "No project"}
+                    {e.project?.client ? (
+                      <span className="text-slate-400 dark:text-slate-500 font-normal"> ({e.project.client.name})</span>
+                    ) : null}
+                    {e.task ? <span className="text-slate-500 dark:text-slate-400 font-normal"> · {e.task.name}</span> : null}
                     {e.note ? <span className="text-slate-500 dark:text-slate-400 font-normal"> — {e.note}</span> : null}
                   </p>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -178,6 +189,7 @@ export default async function TimesheetPage({
                       from: hhmm(e.start, offsetMin),
                       to: e.end ? hhmm(e.end, offsetMin) : "",
                       projectId: e.projectId ?? "",
+                      taskId: e.taskId ?? "",
                       tagIds: e.tags.map((t) => t.id),
                       note: e.note,
                     }}

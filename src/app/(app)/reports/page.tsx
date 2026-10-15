@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export default async function ReportsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ from?: string; to?: string; userId?: string; projectId?: string; tagId?: string }>;
+  searchParams: Promise<{ from?: string; to?: string; userId?: string; projectId?: string; clientId?: string; tagId?: string }>;
 }) {
   const admin = await requireUser();
   if (admin.role !== "ADMIN") redirect("/dashboard");
@@ -18,10 +18,15 @@ export default async function ReportsPage({
   const filters = await searchParams;
   const where = buildWhere(filters, offsetMin, admin.organizationId);
 
-  const [entries, users, projects, tags] = await Promise.all([
-    prisma.timeEntry.findMany({ where, include: { user: true, project: true, tags: true }, orderBy: { start: "desc" } }),
+  const [entries, users, projects, clients, tags] = await Promise.all([
+    prisma.timeEntry.findMany({
+      where,
+      include: { user: true, project: { include: { client: true } }, task: true, tags: true },
+      orderBy: { start: "desc" },
+    }),
     prisma.user.findMany({ where: { organizationId: admin.organizationId }, orderBy: { name: "asc" } }),
     prisma.project.findMany({ where: { organizationId: admin.organizationId }, orderBy: { name: "asc" } }),
+    prisma.client.findMany({ where: { organizationId: admin.organizationId }, orderBy: { name: "asc" } }),
     prisma.tag.findMany({ where: { organizationId: admin.organizationId }, orderBy: { name: "asc" } }),
   ]);
 
@@ -60,6 +65,17 @@ export default async function ReportsPage({
               ))}
             </select>
           </div>
+          {clients.length > 0 && (
+            <div className="min-w-[160px]">
+              <label className="label" htmlFor="clientId">Client</label>
+              <select id="clientId" name="clientId" defaultValue={filters.clientId ?? ""} className="inp">
+                <option value="">All clients</option>
+                {clients.map((c) => (
+                  <option key={c.id} value={c.id}>{c.name}</option>
+                ))}
+              </select>
+            </div>
+          )}
           <div className="min-w-[160px]">
             <label className="label" htmlFor="projectId">Project</label>
             <select id="projectId" name="projectId" defaultValue={filters.projectId ?? ""} className="inp">
@@ -112,7 +128,9 @@ export default async function ReportsPage({
             <thead>
               <tr className="text-left text-slate-500 dark:text-slate-400">
                 <th className="py-2 pr-3 font-medium">Employee</th>
+                <th className="py-2 pr-3 font-medium">Client</th>
                 <th className="py-2 pr-3 font-medium">Project</th>
+                <th className="py-2 pr-3 font-medium">Task</th>
                 <th className="py-2 pr-3 font-medium">Date</th>
                 <th className="py-2 pr-3 font-medium">Start</th>
                 <th className="py-2 pr-3 font-medium">End</th>
@@ -125,7 +143,9 @@ export default async function ReportsPage({
               {entries.map((e) => (
                 <tr key={e.id} className="border-t border-slate-100 dark:border-slate-800">
                   <td className="py-2 pr-3">{e.user.name}</td>
+                  <td className="py-2 pr-3">{e.project?.client?.name ?? "–"}</td>
                   <td className="py-2 pr-3">{e.project?.name ?? "–"}</td>
+                  <td className="py-2 pr-3">{e.task?.name ?? "–"}</td>
                   <td className="py-2 pr-3">{ymd(e.start, offsetMin)}</td>
                   <td className="py-2 pr-3">{hhmm(e.start, offsetMin)}</td>
                   <td className="py-2 pr-3">{e.end ? hhmm(e.end, offsetMin) : "running"}</td>

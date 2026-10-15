@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { createManualEntryAction, type ManualEntryState } from "./actions";
 import TagCheckboxes from "@/components/TagCheckboxes";
+import ProjectTaskSelect, { type ProjectWithTasks } from "@/components/ProjectTaskSelect";
 
 const initialState: ManualEntryState = {};
 
@@ -10,7 +11,7 @@ export default function ManualEntryForm({
   projects,
   tags,
 }: {
-  projects: { id: string; name: string }[];
+  projects: ProjectWithTasks[];
   tags: { id: string; name: string; color: string }[];
 }) {
   const [state, formAction, pending] = useActionState(createManualEntryAction, initialState);
@@ -38,15 +39,7 @@ export default function ManualEntryForm({
           <label className="label" htmlFor="to">To</label>
           <input id="to" name="to" type="time" required className="inp" />
         </div>
-        <div className="min-w-[160px]">
-          <label className="label" htmlFor="projectId">Project</label>
-          <select id="projectId" name="projectId" className="inp">
-            <option value="">No project</option>
-            {projects.map((p) => (
-              <option key={p.id} value={p.id}>{p.name}</option>
-            ))}
-          </select>
-        </div>
+        <ProjectTaskSelect projects={projects} />
         <div className="flex-1 min-w-[160px]">
           <label className="label" htmlFor="note">Note</label>
           <input id="note" name="note" type="text" className="inp" />

@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/session";
 import { getOffsetMinutes, parse } from "@/lib/tz";
-import { hasOverlap } from "@/lib/entryValidation";
+import { hasOverlap, resolveProjectAndTask } from "@/lib/entryValidation";
 
 export type EntryFormState = { error?: string; success?: boolean };
 
@@ -22,11 +22,11 @@ export async function clockInAction(formData: FormData) {
     throw new Error("A timer is already running.");
   }
 
-  const projectId = String(formData.get("projectId") ?? "") || null;
-  if (projectId) {
-    const project = await prisma.project.findFirst({ where: { id: projectId, organizationId: user.organizationId } });
-    if (!project) throw new Error("Project not found.");
-  }
+  const projectIdRaw = String(formData.get("projectId") ?? "") || null;
+  const taskIdRaw = String(formData.get("taskId") ?? "") || null;
+  const resolved = await resolveProjectAndTask(projectIdRaw, taskIdRaw, user.organizationId);
+  if (resolved.error) throw new Error(resolved.error);
+
   const note = String(formData.get("note") ?? "").trim();
   const tagIds = await validTagIds(formData.getAll("tagIds").map(String), user.organizationId);
 
@@ -34,7 +34,8 @@ export async function clockInAction(formData: FormData) {
     data: {
       userId: user.id,
       organizationId: user.organizationId,
-      projectId,
+      projectId: resolved.projectId,
+      taskId: resolved.taskId,
       note,
       start: new Date(),
       tags: { connect: tagIds.map((id) => ({ id })) },
@@ -88,7 +89,6 @@ export async function updateEntryAction(_prev: EntryFormState, formData: FormDat
   const date = String(formData.get("date") ?? "");
   const from = String(formData.get("from") ?? "");
   const to = String(formData.get("to") ?? "");
-  const projectId = String(formData.get("projectId") ?? "") || null;
   const note = String(formData.get("note") ?? "").trim();
 
   if (!date || !from) {
@@ -102,10 +102,10 @@ export async function updateEntryAction(_prev: EntryFormState, formData: FormDat
     return { error: "End time must be after start time." };
   }
 
-  if (projectId) {
-    const project = await prisma.project.findFirst({ where: { id: projectId, organizationId: entry.organizationId } });
-    if (!project) return { error: "Project not found." };
-  }
+  const projectIdRaw = String(formData.get("projectId") ?? "") || null;
+  const taskIdRaw = String(formData.get("taskId") ?? "") || null;
+  const resolved = await resolveProjectAndTask(projectIdRaw, taskIdRaw, entry.organizationId);
+  if (resolved.error) return { error: resolved.error };
 
   if (await hasOverlap(entry.userId, start, end, entry.id)) {
     return { error: "This overlaps with another time entry." };
@@ -115,7 +115,14 @@ export async function updateEntryAction(_prev: EntryFormState, formData: FormDat
 
   await prisma.timeEntry.update({
     where: { id: entryId },
-    data: { start, end, projectId, note, tags: { set: tagIds.map((id) => ({ id })) } },
+    data: {
+      start,
+      end,
+      projectId: resolved.projectId,
+      taskId: resolved.taskId,
+      note,
+      tags: { set: tagIds.map((id) => ({ id })) },
+    },
   });
 
   revalidatePath("/dashboard");

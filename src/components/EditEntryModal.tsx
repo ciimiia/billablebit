@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useState } from "react";
 import { updateEntryAction, type EntryFormState } from "@/app/(app)/dashboard/actions";
 import TagCheckboxes from "@/components/TagCheckboxes";
+import ProjectTaskSelect, { type ProjectWithTasks } from "@/components/ProjectTaskSelect";
 import { PencilIcon, SpinnerIcon, XIcon } from "@/components/icons";
 
 type EntryData = {
@@ -11,6 +12,7 @@ type EntryData = {
   from: string;
   to: string;
   projectId: string;
+  taskId: string;
   tagIds: string[];
   note: string;
 };
@@ -23,7 +25,7 @@ export default function EditEntryModal({
   tags,
 }: {
   entry: EntryData;
-  projects: { id: string; name: string }[];
+  projects: ProjectWithTasks[];
   tags: { id: string; name: string; color: string }[];
 }) {
   const [open, setOpen] = useState(false);
@@ -79,14 +81,8 @@ export default function EditEntryModal({
               </div>
               <p className="text-xs text-slate-400 dark:text-slate-500 -mt-1.5">Leave &quot;To&quot; blank to keep this entry running.</p>
 
-              <div>
-                <label className="label" htmlFor="projectId">Project</label>
-                <select id="projectId" name="projectId" defaultValue={entry.projectId} className="inp">
-                  <option value="">No project</option>
-                  {projects.map((p) => (
-                    <option key={p.id} value={p.id}>{p.name}</option>
-                  ))}
-                </select>
+              <div className="flex flex-wrap gap-3">
+                <ProjectTaskSelect projects={projects} defaultProjectId={entry.projectId} defaultTaskId={entry.taskId} />
               </div>
 
               {tags.length > 0 && (

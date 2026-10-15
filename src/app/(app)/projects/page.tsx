@@ -1,9 +1,12 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/session";
 import { createProjectAction, archiveProjectAction, restoreProjectAction } from "./actions";
 import { deleteTagAction } from "./tagActions";
+import { archiveClientAction, restoreClientAction } from "./clientActions";
 import TagForm from "./TagForm";
+import ClientForm from "./ClientForm";
 
 export const dynamic = "force-dynamic";
 
@@ -11,16 +14,23 @@ export default async function ProjectsPage() {
   const user = await requireUser();
   if (user.role !== "ADMIN") redirect("/dashboard");
 
-  const [projects, tags] = await Promise.all([
+  const [projects, tags, clients] = await Promise.all([
     prisma.project.findMany({
       where: { organizationId: user.organizationId },
+      include: { client: true },
       orderBy: [{ archived: "asc" }, { name: "asc" }],
     }),
     prisma.tag.findMany({
       where: { organizationId: user.organizationId },
       orderBy: { name: "asc" },
     }),
+    prisma.client.findMany({
+      where: { organizationId: user.organizationId },
+      orderBy: [{ archived: "asc" }, { name: "asc" }],
+    }),
   ]);
+
+  const activeClients = clients.filter((c) => !c.archived);
 
   return (
     <div className="space-y-6">
@@ -30,6 +40,15 @@ export default async function ProjectsPage() {
           <div className="flex-1 min-w-[200px]">
             <label className="label" htmlFor="name">Name</label>
             <input id="name" name="name" type="text" required className="inp" />
+          </div>
+          <div className="min-w-[160px]">
+            <label className="label" htmlFor="clientId">Client</label>
+            <select id="clientId" name="clientId" className="inp">
+              <option value="">No client</option>
+              {activeClients.map((c) => (
+                <option key={c.id} value={c.id}>{c.name}</option>
+              ))}
+            </select>
           </div>
           <div>
             <label className="label" htmlFor="color">Color</label>
@@ -47,10 +66,15 @@ export default async function ProjectsPage() {
           <ul className="divide-y divide-slate-100 dark:divide-slate-800">
             {projects.map((p) => (
               <li key={p.id} className="py-3 flex items-center justify-between gap-3">
-                <span className="flex items-center gap-2">
-                  <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: p.color }} />
-                  <span className={p.archived ? "text-slate-400 dark:text-slate-600 line-through" : ""}>{p.name}</span>
-                </span>
+                <Link href={`/projects/${p.id}`} className="flex items-center gap-2 hover:underline min-w-0">
+                  <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: p.color }} />
+                  <span className={`truncate ${p.archived ? "text-slate-400 dark:text-slate-600 line-through" : ""}`}>
+                    {p.name}
+                    {p.client && (
+                      <span className="text-slate-400 dark:text-slate-500 font-normal"> — {p.client.name}</span>
+                    )}
+                  </span>
+                </Link>
                 {p.archived ? (
                   <form action={restoreProjectAction.bind(null, p.id)}>
                     <button type="submit" className="btn-ghost text-xs px-3 py-1.5">Restore</button>
@@ -64,6 +88,37 @@ export default async function ProjectsPage() {
             ))}
           </ul>
         )}
+      </div>
+
+      <div className="card space-y-4">
+        <div>
+          <h2 className="font-medium mb-3">New client</h2>
+          <ClientForm />
+        </div>
+
+        <div className="border-t border-slate-100 dark:border-slate-800 pt-4">
+          <h2 className="font-medium mb-3">Clients</h2>
+          {clients.length === 0 ? (
+            <p className="text-sm text-slate-500 dark:text-slate-400">No clients yet.</p>
+          ) : (
+            <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+              {clients.map((c) => (
+                <li key={c.id} className="py-2.5 flex items-center justify-between gap-3">
+                  <span className={c.archived ? "text-slate-400 dark:text-slate-600 line-through" : ""}>{c.name}</span>
+                  {c.archived ? (
+                    <form action={restoreClientAction.bind(null, c.id)}>
+                      <button type="submit" className="btn-ghost text-xs px-3 py-1.5">Restore</button>
+                    </form>
+                  ) : (
+                    <form action={archiveClientAction.bind(null, c.id)}>
+                      <button type="submit" className="btn-danger">Archive</button>
+                    </form>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </div>
 
       <div className="card space-y-4">

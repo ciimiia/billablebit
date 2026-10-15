@@ -5,6 +5,7 @@ export type ReportFilters = {
   to?: string;
   userId?: string;
   projectId?: string;
+  clientId?: string;
   tagId?: string;
 };
 
@@ -24,6 +25,7 @@ export function buildWhere(filters: ReportFilters, offsetMin: number, organizati
   }
   if (filters.userId) where.userId = filters.userId;
   if (filters.projectId) where.projectId = filters.projectId;
+  if (filters.clientId) where.project = { clientId: filters.clientId };
   if (filters.tagId) where.tags = { some: { id: filters.tagId } };
 
   return where;

@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/session";
 import { getOffsetMinutes, parse } from "@/lib/tz";
-import { hasOverlap } from "@/lib/entryValidation";
+import { hasOverlap, resolveProjectAndTask } from "@/lib/entryValidation";
 
 export type ManualEntryState = { error?: string };
 
@@ -18,17 +18,16 @@ export async function createManualEntryAction(
   const date = String(formData.get("date") ?? "");
   const from = String(formData.get("from") ?? "");
   const to = String(formData.get("to") ?? "");
-  const projectId = String(formData.get("projectId") ?? "") || null;
   const note = String(formData.get("note") ?? "").trim();
 
   if (!date || !from || !to) {
     return { error: "Date, from and to are required." };
   }
 
-  if (projectId) {
-    const project = await prisma.project.findFirst({ where: { id: projectId, organizationId: user.organizationId } });
-    if (!project) return { error: "Project not found." };
-  }
+  const projectIdRaw = String(formData.get("projectId") ?? "") || null;
+  const taskIdRaw = String(formData.get("taskId") ?? "") || null;
+  const resolved = await resolveProjectAndTask(projectIdRaw, taskIdRaw, user.organizationId);
+  if (resolved.error) return { error: resolved.error };
 
   const start = parse(date, from, offsetMin);
   const end = parse(date, to, offsetMin);
@@ -50,7 +49,8 @@ export async function createManualEntryAction(
     data: {
       userId: user.id,
       organizationId: user.organizationId,
-      projectId,
+      projectId: resolved.projectId,
+      taskId: resolved.taskId,
       note,
       start,
       end,

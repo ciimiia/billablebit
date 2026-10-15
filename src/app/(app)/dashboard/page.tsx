@@ -4,6 +4,7 @@ import { getOffsetMinutes, startOfDay, startOfWeek, addDays, ymd, hhmm, dur, for
 import Timer from "@/components/Timer";
 import TagCheckboxes from "@/components/TagCheckboxes";
 import EditEntryModal from "@/components/EditEntryModal";
+import ProjectTaskSelect from "@/components/ProjectTaskSelect";
 import { clockInAction, clockOutAction, deleteEntryAction } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -21,16 +22,17 @@ export default async function DashboardPage() {
   const [projects, tags, runningEntry, weekEntries] = await Promise.all([
     prisma.project.findMany({
       where: { organizationId: user.organizationId, archived: false },
+      include: { client: true, tasks: { where: { archived: false }, orderBy: { name: "asc" } } },
       orderBy: { name: "asc" },
     }),
     prisma.tag.findMany({
       where: { organizationId: user.organizationId },
       orderBy: { name: "asc" },
     }),
-    prisma.timeEntry.findFirst({ where: { userId: user.id, end: null }, include: { project: true } }),
+    prisma.timeEntry.findFirst({ where: { userId: user.id, end: null }, include: { project: true, task: true } }),
     prisma.timeEntry.findMany({
       where: { userId: user.id, start: { gte: weekStart, lt: weekEnd } },
-      include: { project: true, tags: true },
+      include: { project: { include: { client: true } }, task: true, tags: true },
       orderBy: { start: "desc" },
     }),
   ]);
@@ -51,6 +53,7 @@ export default async function DashboardPage() {
             <div>
               <p className="text-sm text-slate-500 dark:text-slate-400">
                 {runningEntry.project ? runningEntry.project.name : "No project"}
+                {runningEntry.task ? ` · ${runningEntry.task.name}` : ""}
                 {runningEntry.note ? ` — ${runningEntry.note}` : ""}
               </p>
               <div className="text-3xl mt-1">
@@ -66,15 +69,7 @@ export default async function DashboardPage() {
         ) : (
           <form action={clockInAction} className="space-y-3">
             <div className="flex flex-wrap items-end gap-3">
-              <div className="flex-1 min-w-[160px]">
-                <label className="label" htmlFor="projectId">Project</label>
-                <select id="projectId" name="projectId" className="inp">
-                  <option value="">No project</option>
-                  {projects.map((p) => (
-                    <option key={p.id} value={p.id}>{p.name}</option>
-                  ))}
-                </select>
-              </div>
+              <ProjectTaskSelect projects={projects} />
               <div className="flex-[2] min-w-[200px]">
                 <label className="label" htmlFor="note">Note</label>
                 <input id="note" name="note" type="text" className="inp" placeholder="What are you working on?" />
@@ -118,6 +113,10 @@ export default async function DashboardPage() {
                   <div className="min-w-0">
                     <p className="text-sm font-medium truncate">
                       {e.project ? e.project.name : "No project"}
+                      {e.project?.client ? (
+                        <span className="text-slate-400 dark:text-slate-500 font-normal"> ({e.project.client.name})</span>
+                      ) : null}
+                      {e.task ? <span className="text-slate-500 dark:text-slate-400 font-normal"> · {e.task.name}</span> : null}
                       {e.note ? <span className="text-slate-500 dark:text-slate-400 font-normal"> — {e.note}</span> : null}
                     </p>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -147,6 +146,7 @@ export default async function DashboardPage() {
                       from: hhmm(e.start, offsetMin),
                       to: e.end ? hhmm(e.end, offsetMin) : "",
                       projectId: e.projectId ?? "",
+                      taskId: e.taskId ?? "",
                       tagIds: e.tags.map((t) => t.id),
                       note: e.note,
                     }}

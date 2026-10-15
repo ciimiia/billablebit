@@ -22,6 +22,7 @@ model Organization {
   timeEntries TimeEntry[]
   invites     Invite[]
   tags        Tag[]
+  clients     Client[]
 }
 
 model User {
@@ -39,16 +40,42 @@ model User {
   @@index([organizationId])
 }
 
-model Project {
+model Client {
   id             String       @id @default(cuid())
   organizationId String
   organization   Organization @relation(fields: [organizationId], references: [id])
   name           String
+  archived       Boolean      @default(false)
+  projects       Project[]
+
+  @@index([organizationId])
+}
+
+model Project {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  clientId       String?
+  client         Client?      @relation(fields: [clientId], references: [id])
+  name           String
   color          String       @default("#6366f1")
   archived       Boolean      @default(false)
+  tasks          Task[]
   timeEntries    TimeEntry[]
 
   @@index([organizationId])
+  @@index([clientId])
+}
+
+model Task {
+  id          String      @id @default(cuid())
+  projectId   String
+  project     Project     @relation(fields: [projectId], references: [id])
+  name        String
+  archived    Boolean     @default(false)
+  timeEntries TimeEntry[]
+
+  @@index([projectId])
 }
 
 model TimeEntry {
@@ -59,6 +86,8 @@ model TimeEntry {
   user           User         @relation(fields: [userId], references: [id])
   projectId      String?
   project        Project?     @relation(fields: [projectId], references: [id])
+  taskId         String?
+  task           Task?        @relation(fields: [taskId], references: [id])
   note           String       @default("")
   start          DateTime
   end            DateTime?
