@@ -5,6 +5,10 @@ import { requireUser } from "@/lib/session";
 import { updateProjectSettingsAction } from "../actions";
 import { archiveTaskAction, restoreTaskAction } from "./taskActions";
 import TaskForm from "./TaskForm";
+import BudgetProgressBar from "@/components/BudgetProgressBar";
+import { computeProjectUsageMap } from "@/lib/projectBudget";
+import { formatMoney } from "@/lib/money";
+import { formatHours } from "@/lib/tz";
 
 export const dynamic = "force-dynamic";
 
@@ -14,13 +18,17 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
 
   const { id } = await params;
 
-  const [project, clients, tasks] = await Promise.all([
+  const [project, clients, tasks, organization] = await Promise.all([
     prisma.project.findFirst({ where: { id, organizationId: user.organizationId }, include: { client: true } }),
     prisma.client.findMany({ where: { organizationId: user.organizationId, archived: false }, orderBy: { name: "asc" } }),
     prisma.task.findMany({ where: { projectId: id }, orderBy: [{ archived: "asc" }, { name: "asc" }] }),
+    prisma.organization.findUnique({ where: { id: user.organizationId } }),
   ]);
 
   if (!project) notFound();
+
+  const currency = organization?.defaultCurrency ?? "USD";
+  const usage = (await computeProjectUsageMap(user.organizationId, [project.id])).get(project.id);
 
   return (
     <div className="space-y-6">
@@ -43,6 +51,32 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
               ))}
             </select>
           </div>
+          <div className="min-w-[120px]">
+            <label className="label" htmlFor="budgetHours">Budget hours</label>
+            <input
+              id="budgetHours"
+              name="budgetHours"
+              type="number"
+              step="0.5"
+              min="0"
+              defaultValue={project.budgetHours ?? ""}
+              className="inp"
+              placeholder="Optional"
+            />
+          </div>
+          <div className="min-w-[120px]">
+            <label className="label" htmlFor="budgetAmount">Budget ({currency})</label>
+            <input
+              id="budgetAmount"
+              name="budgetAmount"
+              type="number"
+              step="0.01"
+              min="0"
+              defaultValue={project.budgetAmountCents != null ? (project.budgetAmountCents / 100).toFixed(2) : ""}
+              className="inp"
+              placeholder="Optional"
+            />
+          </div>
           <label className="flex items-center gap-2 pb-2.5 text-sm text-slate-600 dark:text-slate-400 cursor-pointer">
             <input
               type="checkbox"
@@ -55,6 +89,27 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
           </label>
           <button type="submit" className="btn-ghost">Save</button>
         </form>
+
+        {usage && (project.budgetHours || project.budgetAmountCents) && (
+          <div className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 space-y-3">
+            {project.budgetHours && usage.hoursPct !== null && (
+              <BudgetProgressBar
+                label="Hours"
+                pct={usage.hoursPct}
+                usedLabel={formatHours(usage.hoursUsed)}
+                budgetLabel={formatHours(project.budgetHours)}
+              />
+            )}
+            {project.budgetAmountCents && usage.amountPct !== null && (
+              <BudgetProgressBar
+                label="Budget"
+                pct={usage.amountPct}
+                usedLabel={formatMoney(usage.amountUsedCents, currency)}
+                budgetLabel={formatMoney(project.budgetAmountCents, currency)}
+              />
+            )}
+          </div>
+        )}
       </div>
 
       <div className="card space-y-4">

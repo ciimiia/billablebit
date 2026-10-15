@@ -6,6 +6,7 @@ import { requireUser } from "@/lib/session";
 import { getOffsetMinutes, parse, startOfWeek } from "@/lib/tz";
 import { hasOverlap, resolveProjectAndTask } from "@/lib/entryValidation";
 import { isWeekLocked } from "@/lib/timesheets";
+import { checkBudgetAlerts } from "@/lib/budgetAlerts";
 
 export type ManualEntryState = { error?: string };
 
@@ -64,6 +65,8 @@ export async function createManualEntryAction(
       tags: { connect: tags.map((t) => ({ id: t.id })) },
     },
   });
+
+  if (resolved.projectId) await checkBudgetAlerts(resolved.projectId);
 
   revalidatePath("/timesheet");
   revalidatePath("/dashboard");

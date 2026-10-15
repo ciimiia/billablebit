@@ -7,6 +7,7 @@ import { getOffsetMinutes, parse } from "@/lib/tz";
 import { hasOverlap, resolveProjectAndTask } from "@/lib/entryValidation";
 import { isWeekLocked } from "@/lib/timesheets";
 import { logAudit, serializeEntry } from "@/lib/audit";
+import { checkBudgetAlerts } from "@/lib/budgetAlerts";
 
 export type EntryFormState = { error?: string; success?: boolean };
 
@@ -66,6 +67,7 @@ export async function clockOutAction(entryId: string) {
   }
 
   await prisma.timeEntry.update({ where: { id: entryId }, data: { end: new Date() } });
+  if (entry.projectId) await checkBudgetAlerts(entry.projectId);
 
   revalidatePath("/dashboard");
   revalidatePath("/timesheet");
@@ -174,6 +176,9 @@ export async function updateEntryAction(_prev: EntryFormState, formData: FormDat
     before: serializeEntry(entry),
     after: serializeEntry({ ...entry, start, end, projectId: resolved.projectId, taskId: resolved.taskId, note, billable }),
   });
+
+  if (resolved.projectId) await checkBudgetAlerts(resolved.projectId);
+  if (entry.projectId && entry.projectId !== resolved.projectId) await checkBudgetAlerts(entry.projectId);
 
   revalidatePath("/dashboard");
   revalidatePath("/timesheet");
