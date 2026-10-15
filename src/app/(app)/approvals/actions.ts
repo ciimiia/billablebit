@@ -84,6 +84,66 @@ export async function rejectTimesheetAction(
   return {};
 }
 
+export async function approveTimeOffRequestAction(requestId: string) {
+  const admin = await requireAdmin();
+
+  const request = await prisma.timeOffRequest.findFirst({
+    where: { id: requestId, organizationId: admin.organizationId },
+  });
+  if (!request) throw new Error("Request not found.");
+  if (request.status !== "PENDING") throw new Error("Only pending requests can be approved.");
+
+  await prisma.timeOffRequest.update({
+    where: { id: requestId },
+    data: { status: "APPROVED", reviewerId: admin.id, reviewedAt: new Date() },
+  });
+
+  await logAudit({
+    organizationId: admin.organizationId,
+    userId: admin.id,
+    userName: admin.name,
+    action: "APPROVE",
+    entity: "TimeOffRequest",
+    entityId: requestId,
+    before: { status: request.status },
+    after: { status: "APPROVED" },
+  });
+
+  revalidatePath("/approvals");
+  revalidatePath("/time-off");
+  revalidatePath("/calendar");
+}
+
+export async function rejectTimeOffRequestAction(requestId: string) {
+  const admin = await requireAdmin();
+
+  const request = await prisma.timeOffRequest.findFirst({
+    where: { id: requestId, organizationId: admin.organizationId },
+  });
+  if (!request) throw new Error("Request not found.");
+  if (request.status !== "PENDING") throw new Error("Only pending requests can be rejected.");
+
+  await prisma.timeOffRequest.update({
+    where: { id: requestId },
+    data: { status: "REJECTED", reviewerId: admin.id, reviewedAt: new Date() },
+  });
+
+  await logAudit({
+    organizationId: admin.organizationId,
+    userId: admin.id,
+    userName: admin.name,
+    action: "REJECT",
+    entity: "TimeOffRequest",
+    entityId: requestId,
+    before: { status: request.status },
+    after: { status: "REJECTED" },
+  });
+
+  revalidatePath("/approvals");
+  revalidatePath("/time-off");
+  revalidatePath("/calendar");
+}
+
 export async function reopenTimesheetAction(timesheetId: string) {
   const admin = await requireAdmin();
 

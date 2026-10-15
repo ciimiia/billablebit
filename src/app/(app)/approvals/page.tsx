@@ -4,8 +4,14 @@ import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/session";
 import { getOffsetMinutes, addDays, monthDayLabel, ymd, dur, formatHours } from "@/lib/tz";
 import { weekStartFromParam } from "@/lib/timesheets";
-import { reopenTimesheetAction } from "./actions";
+import { reopenTimesheetAction, approveTimeOffRequestAction, rejectTimeOffRequestAction } from "./actions";
 import ApprovalForm from "./ApprovalForm";
+
+const TIME_OFF_STATUS_STYLE: Record<string, string> = {
+  PENDING: "text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10",
+  APPROVED: "text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10",
+  REJECTED: "text-red-700 dark:text-red-400 border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-500/10",
+};
 
 export const dynamic = "force-dynamic";
 
@@ -29,7 +35,7 @@ export default async function ApprovalsPage({
   const weekStart = weekStartFromParam(w, offsetMin);
   const weekEnd = addDays(weekStart, 7);
 
-  const [users, timesheets, entries] = await Promise.all([
+  const [users, timesheets, entries, timeOffRequests] = await Promise.all([
     prisma.user.findMany({ where: { organizationId: admin.organizationId }, orderBy: { name: "asc" } }),
     prisma.timesheet.findMany({
       where: { organizationId: admin.organizationId, weekStart },
@@ -38,6 +44,11 @@ export default async function ApprovalsPage({
     prisma.timeEntry.findMany({
       where: { organizationId: admin.organizationId, start: { gte: weekStart, lt: weekEnd } },
       select: { userId: true, start: true, end: true },
+    }),
+    prisma.timeOffRequest.findMany({
+      where: { organizationId: admin.organizationId, status: "PENDING" },
+      include: { user: true, type: true },
+      orderBy: { createdAt: "asc" },
     }),
   ]);
 
@@ -100,6 +111,43 @@ export default async function ApprovalsPage({
             );
           })}
         </ul>
+      </div>
+
+      <div className="card">
+        <h2 className="font-medium mb-3">Time off requests</h2>
+        {timeOffRequests.length === 0 ? (
+          <p className="text-sm text-slate-500 dark:text-slate-400">No pending requests.</p>
+        ) : (
+          <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+            {timeOffRequests.map((r) => (
+              <li key={r.id} className="py-3 flex items-center justify-between gap-3 flex-wrap">
+                <div>
+                  <p className="text-sm font-medium flex items-center gap-2">
+                    {r.user.name}
+                    <span className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-medium border ${TIME_OFF_STATUS_STYLE[r.status]}`}>
+                      {r.status}
+                    </span>
+                  </p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                    <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: r.type.color }} />
+                    {r.type.name} · {ymd(r.startDate, offsetMin)}
+                    {r.startHalfDay ? " (half)" : ""} – {ymd(r.endDate, offsetMin)}
+                    {r.endHalfDay ? " (half)" : ""}
+                    {r.note ? ` · ${r.note}` : ""}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <form action={approveTimeOffRequestAction.bind(null, r.id)}>
+                    <button type="submit" className="btn">Approve</button>
+                  </form>
+                  <form action={rejectTimeOffRequestAction.bind(null, r.id)}>
+                    <button type="submit" className="btn-danger">Reject</button>
+                  </form>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </div>
   );

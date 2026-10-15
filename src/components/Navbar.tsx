@@ -14,6 +14,8 @@ export default function Navbar({ user, organizationName }: { user: NavUser; orga
   const links = [
     { href: "/dashboard", label: "Dashboard" },
     { href: "/timesheet", label: "Timesheet" },
+    { href: "/time-off", label: "Time Off" },
+    { href: "/calendar", label: "Calendar" },
     ...(user.role === "ADMIN"
       ? [
           { href: "/projects", label: "Projects" },
