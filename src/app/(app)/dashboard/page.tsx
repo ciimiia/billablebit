@@ -6,8 +6,19 @@ import TagCheckboxes from "@/components/TagCheckboxes";
 import EditEntryModal from "@/components/EditEntryModal";
 import ProjectTaskSelect from "@/components/ProjectTaskSelect";
 import { clockInAction, clockOutAction, deleteEntryAction } from "./actions";
+import { computeMonthlyReport } from "@/lib/monthlyReport";
 
 export const dynamic = "force-dynamic";
+
+const STATUS_STYLE: Record<string, string> = {
+  WITHIN: "text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10",
+  UNDER: "text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10",
+  OVER: "text-red-700 dark:text-red-400 border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-500/10",
+};
+
+function fmt(n: number): string {
+  return n.toFixed(1);
+}
 
 export default async function DashboardPage() {
   const user = await requireUser();
@@ -44,6 +55,17 @@ export default async function DashboardPage() {
     .reduce((sum, e) => sum + dur(e.start, effectiveEnd(e)), 0);
 
   const weekTotal = weekEntries.reduce((sum, e) => sum + dur(e.start, effectiveEnd(e)), 0);
+
+  const [thisYear, thisMonth] = ymd(now, offsetMin).slice(0, 7).split("-").map(Number);
+  const monthly = await computeMonthlyReport({
+    organizationId: user.organizationId,
+    year: thisYear,
+    month: thisMonth,
+    offsetMin,
+    approvedOnly: false,
+    userId: user.id,
+  });
+  const myMonth = monthly.rows[0];
 
   return (
     <div className="space-y-6">
@@ -96,6 +118,41 @@ export default async function DashboardPage() {
           <p className="text-2xl font-semibold mt-1">{formatHours(weekTotal)}</p>
         </div>
       </div>
+
+      {myMonth && (
+        <div className="card">
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="font-medium">This month</h2>
+            <span className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-medium border ${STATUS_STYLE[myMonth.status]}`}>
+              {myMonth.status}
+            </span>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <div>
+              <p className="text-xs text-slate-400 dark:text-slate-500 uppercase tracking-wide">Target</p>
+              <p className="mt-1 text-lg font-semibold text-slate-900 dark:text-slate-100">{formatHours(myMonth.target)}</p>
+            </div>
+            <div>
+              <p className="text-xs text-slate-400 dark:text-slate-500 uppercase tracking-wide">Tracked</p>
+              <p className="mt-1 text-lg font-semibold text-slate-900 dark:text-slate-100">{formatHours(myMonth.tracked)}</p>
+            </div>
+            <div>
+              <p className="text-xs text-slate-400 dark:text-slate-500 uppercase tracking-wide">Difference</p>
+              <p className="mt-1 text-lg font-semibold text-slate-900 dark:text-slate-100">{formatHours(myMonth.difference)}</p>
+            </div>
+            <div>
+              <p className="text-xs text-slate-400 dark:text-slate-500 uppercase tracking-wide">Percent</p>
+              <p className="mt-1 text-lg font-semibold text-slate-900 dark:text-slate-100">
+                {myMonth.percent === null ? "–" : `${fmt(myMonth.percent)}%`}
+              </p>
+            </div>
+          </div>
+          <div className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center gap-6 text-sm text-slate-500 dark:text-slate-400">
+            <span>{myMonth.workdaysRemaining} working {myMonth.workdaysRemaining === 1 ? "day" : "days"} left</span>
+            <span>Projected month-end: <span className="font-medium text-slate-700 dark:text-slate-300">{formatHours(myMonth.projectedTotal)}</span></span>
+          </div>
+        </div>
+      )}
 
       <div className="card">
         <h2 className="font-medium mb-3">This week&apos;s entries</h2>

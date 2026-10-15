@@ -1,6 +1,6 @@
 import "server-only";
 import { prisma } from "@/lib/db";
-import { parse, startOfWeek, dur } from "@/lib/tz";
+import { parse, startOfWeek, startOfDay, dur } from "@/lib/tz";
 import { countRequestDays, isWeekday } from "@/lib/timeOff";
 
 const DAY_MS = 86400000;
@@ -15,6 +15,9 @@ export type MonthlyRow = {
   difference: number;
   percent: number | null;
   status: MonthlyStatus;
+  workdaysTotal: number;
+  workdaysRemaining: number;
+  projectedTotal: number;
 };
 
 export type MonthlyReport = {
@@ -109,8 +112,9 @@ export async function computeMonthlyReport(params: {
   month: number;
   offsetMin: number;
   approvedOnly: boolean;
+  userId?: string;
 }): Promise<MonthlyReport> {
-  const { organizationId, year, month, offsetMin, approvedOnly } = params;
+  const { organizationId, year, month, offsetMin, approvedOnly, userId } = params;
 
   const organization = await prisma.organization.findUnique({ where: { id: organizationId } });
   const tolerancePercent = organization?.tolerancePercent ?? 10;
@@ -120,20 +124,33 @@ export async function computeMonthlyReport(params: {
   const weekBufferStart = startOfWeek(monthStart, offsetMin);
 
   const [users, targets, entries, timesheets, timeOffRequests, holidays] = await Promise.all([
-    prisma.user.findMany({ where: { organizationId }, orderBy: { name: "asc" } }),
-    prisma.employmentTarget.findMany({ where: { organizationId, validFrom: { lt: monthEnd } } }),
+    prisma.user.findMany({ where: { organizationId, ...(userId ? { id: userId } : {}) }, orderBy: { name: "asc" } }),
+    prisma.employmentTarget.findMany({
+      where: { organizationId, validFrom: { lt: monthEnd }, ...(userId ? { userId } : {}) },
+    }),
     prisma.timeEntry.findMany({
-      where: { organizationId, start: { gte: monthStart, lt: monthEnd } },
+      where: { organizationId, start: { gte: monthStart, lt: monthEnd }, ...(userId ? { userId } : {}) },
       select: { userId: true, start: true, end: true },
     }),
     approvedOnly
       ? prisma.timesheet.findMany({
-          where: { organizationId, status: "APPROVED", weekStart: { gte: weekBufferStart, lt: monthEnd } },
+          where: {
+            organizationId,
+            status: "APPROVED",
+            weekStart: { gte: weekBufferStart, lt: monthEnd },
+            ...(userId ? { userId } : {}),
+          },
           select: { userId: true, weekStart: true },
         })
       : Promise.resolve([]),
     prisma.timeOffRequest.findMany({
-      where: { organizationId, status: "APPROVED", startDate: { lt: monthEnd }, endDate: { gte: monthStart } },
+      where: {
+        organizationId,
+        status: "APPROVED",
+        startDate: { lt: monthEnd },
+        endDate: { gte: monthStart },
+        ...(userId ? { userId } : {}),
+      },
       select: { userId: true, startDate: true, endDate: true, startHalfDay: true, endHalfDay: true },
     }),
     prisma.holiday.findMany({ where: { organizationId, date: { gte: monthStart, lt: monthEnd } } }),
@@ -143,6 +160,16 @@ export async function computeMonthlyReport(params: {
   const weekdaysInMonth = countWeekdays(monthStart, monthEnd);
   const holidayWeekdayCount = holidays.filter((h) => isWeekday(h.date)).length;
   const approvedWeeks = new Set(timesheets.map((t) => `${t.userId}:${t.weekStart.getTime()}`));
+
+  // "Today" clipped into [monthStart, monthEnd]: days up to and including today count as elapsed.
+  const todayStart = startOfDay(now, offsetMin);
+  const tomorrowStart = new Date(todayStart.getTime() + DAY_MS);
+  const elapsedBoundary = tomorrowStart < monthStart ? monthStart : tomorrowStart > monthEnd ? monthEnd : tomorrowStart;
+  const workdaysElapsed = countWeekdays(monthStart, elapsedBoundary);
+  const workdaysRemainingRaw = countWeekdays(elapsedBoundary, monthEnd);
+  const holidaysRemaining = holidays.filter(
+    (h) => isWeekday(h.date) && h.date.getTime() >= elapsedBoundary.getTime()
+  ).length;
 
   const rows: MonthlyRow[] = users.map((u) => {
     const userTargets = targets.filter((t) => t.userId === u.id);
@@ -168,7 +195,26 @@ export async function computeMonthlyReport(params: {
     const percent = target > 0 ? (tracked / target) * 100 : null;
     const status = classify(tracked, target, tolerancePercent);
 
-    return { userId: u.id, name: u.name, target, tracked, difference, percent, status };
+    const userTimeOffRemaining = timeOffRequests
+      .filter((r) => r.userId === u.id)
+      .reduce((sum, r) => sum + clippedTimeOffDays(r, elapsedBoundary, monthEnd), 0);
+    const workdaysRemaining = Math.max(0, workdaysRemainingRaw - holidaysRemaining - userTimeOffRemaining);
+
+    const dailyPace = workdaysElapsed > 0 ? tracked / workdaysElapsed : hoursPerWorkday;
+    const projectedTotal = tracked + dailyPace * workdaysRemaining;
+
+    return {
+      userId: u.id,
+      name: u.name,
+      target,
+      tracked,
+      difference,
+      percent,
+      status,
+      workdaysTotal: weekdaysInMonth,
+      workdaysRemaining,
+      projectedTotal,
+    };
   });
 
   const targetTotal = rows.reduce((s, r) => s + r.target, 0);
