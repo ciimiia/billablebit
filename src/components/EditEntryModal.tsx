@@ -15,6 +15,7 @@ type EntryData = {
   taskId: string;
   tagIds: string[];
   note: string;
+  billable: boolean;
 };
 
 const initialState: EntryFormState = {};
@@ -82,7 +83,12 @@ export default function EditEntryModal({
               <p className="text-xs text-slate-400 dark:text-slate-500 -mt-1.5">Leave &quot;To&quot; blank to keep this entry running.</p>
 
               <div className="flex flex-wrap gap-3">
-                <ProjectTaskSelect projects={projects} defaultProjectId={entry.projectId} defaultTaskId={entry.taskId} />
+                <ProjectTaskSelect
+                  projects={projects}
+                  defaultProjectId={entry.projectId}
+                  defaultTaskId={entry.taskId}
+                  defaultBillable={entry.billable}
+                />
               </div>
 
               {tags.length > 0 && (

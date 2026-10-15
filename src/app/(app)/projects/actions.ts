@@ -10,6 +10,7 @@ export async function createProjectAction(formData: FormData) {
   const name = String(formData.get("name") ?? "").trim();
   const color = String(formData.get("color") ?? "#6366f1");
   const clientId = String(formData.get("clientId") ?? "") || null;
+  const defaultBillable = formData.get("defaultBillable") === "true";
 
   if (!name) throw new Error("Name is required.");
 
@@ -18,7 +19,9 @@ export async function createProjectAction(formData: FormData) {
     if (!client) throw new Error("Client not found.");
   }
 
-  await prisma.project.create({ data: { name, color, clientId, organizationId: admin.organizationId } });
+  await prisma.project.create({
+    data: { name, color, clientId, defaultBillable, organizationId: admin.organizationId },
+  });
   revalidatePath("/projects");
 }
 
@@ -42,11 +45,12 @@ export async function restoreProjectAction(id: string) {
   revalidatePath("/projects");
 }
 
-export async function setProjectClientAction(formData: FormData) {
+export async function updateProjectSettingsAction(formData: FormData) {
   const admin = await requireAdmin();
 
   const projectId = String(formData.get("projectId") ?? "");
   const clientId = String(formData.get("clientId") ?? "") || null;
+  const defaultBillable = formData.get("defaultBillable") === "true";
 
   const project = await prisma.project.findFirst({ where: { id: projectId, organizationId: admin.organizationId } });
   if (!project) throw new Error("Project not found.");
@@ -56,7 +60,7 @@ export async function setProjectClientAction(formData: FormData) {
     if (!client) throw new Error("Client not found.");
   }
 
-  await prisma.project.update({ where: { id: projectId }, data: { clientId } });
+  await prisma.project.update({ where: { id: projectId }, data: { clientId, defaultBillable } });
   revalidatePath("/projects");
   revalidatePath(`/projects/${projectId}`);
 }

@@ -54,6 +54,16 @@ export default async function ProjectsPage() {
             <label className="label" htmlFor="color">Color</label>
             <input id="color" name="color" type="color" defaultValue="#6366f1" className="h-9 w-16 rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-800" />
           </div>
+          <label className="flex items-center gap-2 pb-2.5 text-sm text-slate-600 dark:text-slate-400 cursor-pointer">
+            <input
+              type="checkbox"
+              name="defaultBillable"
+              value="true"
+              defaultChecked
+              className="h-4 w-4 rounded border-slate-300 dark:border-slate-600 dark:bg-slate-800 text-violet-600 focus:ring-violet-500/40"
+            />
+            Billable by default
+          </label>
           <button type="submit" className="btn">Create</button>
         </form>
       </div>

@@ -3,13 +3,41 @@ import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/session";
 import { getOffsetMinutes, ymd, hhmm, dur, formatHours } from "@/lib/tz";
 import { buildWhere } from "@/lib/reportQuery";
+import { resolveAmount, amountForHours, type RateRow } from "@/lib/rates";
+import { formatMoney } from "@/lib/money";
 
 export const dynamic = "force-dynamic";
+
+function addCents(map: Map<string, number>, currency: string, cents: number) {
+  map.set(currency, (map.get(currency) ?? 0) + cents);
+}
+
+function formatCurrencyMap(map: Map<string, number>): string {
+  if (map.size === 0) return "–";
+  return [...map.entries()].map(([currency, cents]) => formatMoney(cents, currency)).join(" + ");
+}
+
+/** Profit per currency = billable - cost, only for currencies present in the billable map. */
+function profitMap(billable: Map<string, number>, cost: Map<string, number>): Map<string, number> {
+  const profit = new Map<string, number>();
+  for (const [currency, cents] of billable) {
+    profit.set(currency, cents - (cost.get(currency) ?? 0));
+  }
+  return profit;
+}
 
 export default async function ReportsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ from?: string; to?: string; userId?: string; projectId?: string; clientId?: string; tagId?: string }>;
+  searchParams: Promise<{
+    from?: string;
+    to?: string;
+    userId?: string;
+    projectId?: string;
+    clientId?: string;
+    tagId?: string;
+    billable?: string;
+  }>;
 }) {
   const admin = await requireUser();
   if (admin.role !== "ADMIN") redirect("/dashboard");
@@ -18,7 +46,7 @@ export default async function ReportsPage({
   const filters = await searchParams;
   const where = buildWhere(filters, offsetMin, admin.organizationId);
 
-  const [entries, users, projects, clients, tags] = await Promise.all([
+  const [entries, users, projects, clients, tags, organization, billRates, costRates] = await Promise.all([
     prisma.timeEntry.findMany({
       where,
       include: { user: true, project: { include: { client: true } }, task: true, tags: true },
@@ -28,17 +56,45 @@ export default async function ReportsPage({
     prisma.project.findMany({ where: { organizationId: admin.organizationId }, orderBy: { name: "asc" } }),
     prisma.client.findMany({ where: { organizationId: admin.organizationId }, orderBy: { name: "asc" } }),
     prisma.tag.findMany({ where: { organizationId: admin.organizationId }, orderBy: { name: "asc" } }),
+    prisma.organization.findUnique({ where: { id: admin.organizationId } }),
+    prisma.billRate.findMany({ where: { organizationId: admin.organizationId } }),
+    prisma.costRate.findMany({ where: { organizationId: admin.organizationId } }),
   ]);
+
+  const defaultCurrency = organization?.defaultCurrency ?? "USD";
+  const billRateRows: RateRow[] = billRates;
+  const costRateRows: RateRow[] = costRates;
 
   const now = new Date();
   const hoursOf = (e: { start: Date; end: Date | null }) => dur(e.start, e.end ?? now);
 
-  const byEmployee = new Map<string, { name: string; hours: number }>();
-  for (const e of entries) {
-    const cur = byEmployee.get(e.userId) ?? { name: e.user.name, hours: 0 };
-    cur.hours += hoursOf(e);
-    byEmployee.set(e.userId, cur);
-  }
+  type EmployeeTotals = { name: string; hours: number; billable: Map<string, number>; cost: Map<string, number> };
+  const byEmployee = new Map<string, EmployeeTotals>();
+  const orgBillable = new Map<string, number>();
+  const orgCost = new Map<string, number>();
+  let orgHours = 0;
+
+  const rowAmounts = entries.map((e) => {
+    const hours = hoursOf(e);
+    const bill = resolveAmount(billRateRows, e.userId, e.projectId, e.start, defaultCurrency);
+    const cost = resolveAmount(costRateRows, e.userId, e.projectId, e.start, defaultCurrency);
+    const billableCents = e.billable ? amountForHours(hours, bill) : 0;
+    const costCents = amountForHours(hours, cost);
+
+    const emp = byEmployee.get(e.userId) ?? { name: e.user.name, hours: 0, billable: new Map(), cost: new Map() };
+    emp.hours += hours;
+    if (e.billable) addCents(emp.billable, bill.currency, billableCents);
+    addCents(emp.cost, cost.currency, costCents);
+    byEmployee.set(e.userId, emp);
+
+    orgHours += hours;
+    if (e.billable) addCents(orgBillable, bill.currency, billableCents);
+    addCents(orgCost, cost.currency, costCents);
+
+    return { hours, bill, cost, billableCents, costCents };
+  });
+
+  const orgProfit = profitMap(orgBillable, orgCost);
 
   const exportQuery = new URLSearchParams(
     Object.entries(filters).filter(([, v]) => v) as [string, string][]
@@ -96,11 +152,41 @@ export default async function ReportsPage({
               </select>
             </div>
           )}
+          <div className="min-w-[160px]">
+            <label className="label" htmlFor="billable">Billable</label>
+            <select id="billable" name="billable" defaultValue={filters.billable ?? ""} className="inp">
+              <option value="">All entries</option>
+              <option value="true">Billable only</option>
+              <option value="false">Non-billable only</option>
+            </select>
+          </div>
           <button type="submit" className="btn">Filter</button>
           <a href={`/api/csv${exportQuery ? `?${exportQuery}` : ""}`} className="btn-ghost">
             Export CSV
           </a>
         </form>
+      </div>
+
+      <div className="card">
+        <h2 className="font-medium mb-3">Summary</h2>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <div>
+            <p className="text-xs text-slate-400 dark:text-slate-500 uppercase tracking-wide">Hours</p>
+            <p className="mt-1 text-lg font-semibold text-slate-900 dark:text-slate-100">{formatHours(orgHours)}</p>
+          </div>
+          <div>
+            <p className="text-xs text-slate-400 dark:text-slate-500 uppercase tracking-wide">Billable</p>
+            <p className="mt-1 text-lg font-semibold text-slate-900 dark:text-slate-100">{formatCurrencyMap(orgBillable)}</p>
+          </div>
+          <div>
+            <p className="text-xs text-slate-400 dark:text-slate-500 uppercase tracking-wide">Cost</p>
+            <p className="mt-1 text-lg font-semibold text-slate-900 dark:text-slate-100">{formatCurrencyMap(orgCost)}</p>
+          </div>
+          <div>
+            <p className="text-xs text-slate-400 dark:text-slate-500 uppercase tracking-wide">Profit</p>
+            <p className="mt-1 text-lg font-semibold text-slate-900 dark:text-slate-100">{formatCurrencyMap(orgProfit)}</p>
+          </div>
+        </div>
       </div>
 
       <div className="card">
@@ -110,9 +196,14 @@ export default async function ReportsPage({
         ) : (
           <ul className="divide-y divide-slate-100 dark:divide-slate-800">
             {[...byEmployee.values()].map((e) => (
-              <li key={e.name} className="py-2 flex items-center justify-between">
-                <span className="text-sm">{e.name}</span>
-                <span className="text-sm font-medium">{formatHours(e.hours)}</span>
+              <li key={e.name} className="py-2.5 flex items-center justify-between gap-3 flex-wrap">
+                <span className="text-sm font-medium">{e.name}</span>
+                <div className="flex items-center gap-4 text-xs text-slate-500 dark:text-slate-400">
+                  <span>{formatHours(e.hours)}</span>
+                  <span>Billable {formatCurrencyMap(e.billable)}</span>
+                  <span>Cost {formatCurrencyMap(e.cost)}</span>
+                  <span>Profit {formatCurrencyMap(profitMap(e.billable, e.cost))}</span>
+                </div>
               </li>
             ))}
           </ul>
@@ -135,12 +226,14 @@ export default async function ReportsPage({
                 <th className="py-2 pr-3 font-medium">Start</th>
                 <th className="py-2 pr-3 font-medium">End</th>
                 <th className="py-2 pr-3 font-medium text-right">Hours</th>
+                <th className="py-2 pr-3 font-medium">Billable</th>
+                <th className="py-2 pr-3 font-medium text-right">Amount</th>
                 <th className="py-2 pr-3 font-medium">Tags</th>
                 <th className="py-2 pl-3 font-medium">Note</th>
               </tr>
             </thead>
             <tbody>
-              {entries.map((e) => (
+              {entries.map((e, i) => (
                 <tr key={e.id} className="border-t border-slate-100 dark:border-slate-800">
                   <td className="py-2 pr-3">{e.user.name}</td>
                   <td className="py-2 pr-3">{e.project?.client?.name ?? "–"}</td>
@@ -149,7 +242,11 @@ export default async function ReportsPage({
                   <td className="py-2 pr-3">{ymd(e.start, offsetMin)}</td>
                   <td className="py-2 pr-3">{hhmm(e.start, offsetMin)}</td>
                   <td className="py-2 pr-3">{e.end ? hhmm(e.end, offsetMin) : "running"}</td>
-                  <td className="py-2 pr-3 text-right">{formatHours(hoursOf(e))}</td>
+                  <td className="py-2 pr-3 text-right">{formatHours(rowAmounts[i].hours)}</td>
+                  <td className="py-2 pr-3">{e.billable ? "✓" : "–"}</td>
+                  <td className="py-2 pr-3 text-right">
+                    {e.billable ? formatMoney(rowAmounts[i].billableCents, rowAmounts[i].bill.currency) : "–"}
+                  </td>
                   <td className="py-2 pr-3">
                     {e.tags.length > 0 && (
                       <div className="flex flex-wrap gap-1">

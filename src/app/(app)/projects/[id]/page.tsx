@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/session";
-import { setProjectClientAction } from "../actions";
+import { updateProjectSettingsAction } from "../actions";
 import { archiveTaskAction, restoreTaskAction } from "./taskActions";
 import TaskForm from "./TaskForm";
 
@@ -32,7 +32,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
           <h1 className="text-lg font-semibold text-slate-900 dark:text-slate-100">{project.name}</h1>
         </div>
 
-        <form action={setProjectClientAction} className="mt-4 flex flex-wrap items-end gap-3">
+        <form action={updateProjectSettingsAction} className="mt-4 flex flex-wrap items-end gap-3">
           <input type="hidden" name="projectId" value={project.id} />
           <div className="min-w-[200px]">
             <label className="label" htmlFor="clientId">Client</label>
@@ -43,6 +43,16 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
               ))}
             </select>
           </div>
+          <label className="flex items-center gap-2 pb-2.5 text-sm text-slate-600 dark:text-slate-400 cursor-pointer">
+            <input
+              type="checkbox"
+              name="defaultBillable"
+              value="true"
+              defaultChecked={project.defaultBillable}
+              className="h-4 w-4 rounded border-slate-300 dark:border-slate-600 dark:bg-slate-800 text-violet-600 focus:ring-violet-500/40"
+            />
+            Billable by default
+          </label>
           <button type="submit" className="btn-ghost">Save</button>
         </form>
       </div>

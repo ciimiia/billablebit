@@ -118,6 +118,11 @@ export default async function DashboardPage() {
                       ) : null}
                       {e.task ? <span className="text-slate-500 dark:text-slate-400 font-normal"> · {e.task.name}</span> : null}
                       {e.note ? <span className="text-slate-500 dark:text-slate-400 font-normal"> — {e.note}</span> : null}
+                      {!e.billable && (
+                        <span className="ml-1.5 inline-block rounded-full px-1.5 py-0.5 text-[10px] text-slate-400 dark:text-slate-500 border border-slate-200 dark:border-slate-700 align-middle">
+                          Non-billable
+                        </span>
+                      )}
                     </p>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
                       {hhmm(e.start, offsetMin)} – {e.end ? hhmm(e.end, offsetMin) : "running"}
@@ -149,6 +154,7 @@ export default async function DashboardPage() {
                       taskId: e.taskId ?? "",
                       tagIds: e.tags.map((t) => t.id),
                       note: e.note,
+                      billable: e.billable,
                     }}
                     projects={projects}
                     tags={tags}

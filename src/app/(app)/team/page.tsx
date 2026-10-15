@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/session";
@@ -63,17 +64,20 @@ export default async function TeamPage() {
                   {m.email} · {m.role} {!m.active && <span className="text-red-500 dark:text-red-400">· inactive</span>}
                 </p>
               </div>
-              {m.active ? (
-                <form action={setActiveAction.bind(null, m.id, false)}>
-                  <button type="submit" disabled={m.id === admin.id} className="btn-danger">
-                    Deactivate
-                  </button>
-                </form>
-              ) : (
-                <form action={setActiveAction.bind(null, m.id, true)}>
-                  <button type="submit" className="btn-ghost text-xs px-3 py-1.5">Activate</button>
-                </form>
-              )}
+              <div className="flex items-center gap-2 shrink-0">
+                <Link href={`/team/${m.id}`} className="btn-ghost text-xs px-3 py-1.5">Rates</Link>
+                {m.active ? (
+                  <form action={setActiveAction.bind(null, m.id, false)}>
+                    <button type="submit" disabled={m.id === admin.id} className="btn-danger">
+                      Deactivate
+                    </button>
+                  </form>
+                ) : (
+                  <form action={setActiveAction.bind(null, m.id, true)}>
+                    <button type="submit" className="btn-ghost text-xs px-3 py-1.5">Activate</button>
+                  </form>
+                )}
+              </div>
             </li>
           ))}
         </ul>

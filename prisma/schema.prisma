@@ -13,16 +13,19 @@ enum Role {
 }
 
 model Organization {
-  id          String      @id @default(cuid())
-  name        String
-  timezone    String      @default("UTC")
-  createdAt   DateTime    @default(now())
-  users       User[]
-  projects    Project[]
-  timeEntries TimeEntry[]
-  invites     Invite[]
-  tags        Tag[]
-  clients     Client[]
+  id              String      @id @default(cuid())
+  name            String
+  timezone        String      @default("UTC")
+  defaultCurrency String      @default("USD")
+  createdAt       DateTime    @default(now())
+  users           User[]
+  projects        Project[]
+  timeEntries     TimeEntry[]
+  invites         Invite[]
+  tags            Tag[]
+  clients         Client[]
+  billRates       BillRate[]
+  costRates       CostRate[]
 }
 
 model User {
@@ -36,6 +39,8 @@ model User {
   active         Boolean      @default(true)
   createdAt      DateTime     @default(now())
   timeEntries    TimeEntry[]
+  billRates      BillRate[]
+  costRates      CostRate[]
 
   @@index([organizationId])
 }
@@ -52,16 +57,19 @@ model Client {
 }
 
 model Project {
-  id             String       @id @default(cuid())
-  organizationId String
-  organization   Organization @relation(fields: [organizationId], references: [id])
-  clientId       String?
-  client         Client?      @relation(fields: [clientId], references: [id])
-  name           String
-  color          String       @default("#6366f1")
-  archived       Boolean      @default(false)
-  tasks          Task[]
-  timeEntries    TimeEntry[]
+  id              String       @id @default(cuid())
+  organizationId  String
+  organization    Organization @relation(fields: [organizationId], references: [id])
+  clientId        String?
+  client          Client?      @relation(fields: [clientId], references: [id])
+  name            String
+  color           String       @default("#6366f1")
+  archived        Boolean      @default(false)
+  defaultBillable Boolean      @default(true)
+  tasks           Task[]
+  timeEntries     TimeEntry[]
+  billRates       BillRate[]
+  costRates       CostRate[]
 
   @@index([organizationId])
   @@index([clientId])
@@ -91,10 +99,45 @@ model TimeEntry {
   note           String       @default("")
   start          DateTime
   end            DateTime?
+  billable       Boolean      @default(true)
   tags           Tag[]
 
   @@index([userId, start])
   @@index([organizationId])
+}
+
+model BillRate {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  userId         String
+  user           User         @relation(fields: [userId], references: [id])
+  projectId      String?
+  project        Project?     @relation(fields: [projectId], references: [id])
+  amountCents    Int
+  currency       String
+  validFrom      DateTime
+  createdAt      DateTime     @default(now())
+
+  @@index([organizationId])
+  @@index([userId, projectId, validFrom])
+}
+
+model CostRate {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  userId         String
+  user           User         @relation(fields: [userId], references: [id])
+  projectId      String?
+  project        Project?     @relation(fields: [projectId], references: [id])
+  amountCents    Int
+  currency       String
+  validFrom      DateTime
+  createdAt      DateTime     @default(now())
+
+  @@index([organizationId])
+  @@index([userId, projectId, validFrom])
 }
 
 model Tag {

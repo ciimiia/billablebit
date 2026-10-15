@@ -40,6 +40,7 @@ export async function createManualEntryAction(
     return { error: "This overlaps with another time entry." };
   }
 
+  const billable = formData.get("billable") === "true";
   const tagIds = formData.getAll("tagIds").map(String);
   const tags = tagIds.length
     ? await prisma.tag.findMany({ where: { id: { in: tagIds }, organizationId: user.organizationId }, select: { id: true } })
@@ -52,6 +53,7 @@ export async function createManualEntryAction(
       projectId: resolved.projectId,
       taskId: resolved.taskId,
       note,
+      billable,
       start,
       end,
       tags: { connect: tags.map((t) => ({ id: t.id })) },

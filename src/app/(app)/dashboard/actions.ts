@@ -28,6 +28,7 @@ export async function clockInAction(formData: FormData) {
   if (resolved.error) throw new Error(resolved.error);
 
   const note = String(formData.get("note") ?? "").trim();
+  const billable = formData.get("billable") === "true";
   const tagIds = await validTagIds(formData.getAll("tagIds").map(String), user.organizationId);
 
   await prisma.timeEntry.create({
@@ -37,6 +38,7 @@ export async function clockInAction(formData: FormData) {
       projectId: resolved.projectId,
       taskId: resolved.taskId,
       note,
+      billable,
       start: new Date(),
       tags: { connect: tagIds.map((id) => ({ id })) },
     },
@@ -111,6 +113,7 @@ export async function updateEntryAction(_prev: EntryFormState, formData: FormDat
     return { error: "This overlaps with another time entry." };
   }
 
+  const billable = formData.get("billable") === "true";
   const tagIds = await validTagIds(formData.getAll("tagIds").map(String), entry.organizationId);
 
   await prisma.timeEntry.update({
@@ -121,6 +124,7 @@ export async function updateEntryAction(_prev: EntryFormState, formData: FormDat
       projectId: resolved.projectId,
       taskId: resolved.taskId,
       note,
+      billable,
       tags: { set: tagIds.map((id) => ({ id })) },
     },
   });

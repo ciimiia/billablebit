@@ -5,6 +5,7 @@ import { useState } from "react";
 export type ProjectWithTasks = {
   id: string;
   name: string;
+  defaultBillable: boolean;
   tasks: { id: string; name: string }[];
 };
 
@@ -12,13 +13,25 @@ export default function ProjectTaskSelect({
   projects,
   defaultProjectId = "",
   defaultTaskId = "",
+  defaultBillable = true,
 }: {
   projects: ProjectWithTasks[];
   defaultProjectId?: string;
   defaultTaskId?: string;
+  defaultBillable?: boolean;
 }) {
   const [projectId, setProjectId] = useState(defaultProjectId);
+  const [billable, setBillable] = useState(defaultBillable);
+  const [billableTouched, setBillableTouched] = useState(false);
   const tasks = projects.find((p) => p.id === projectId)?.tasks ?? [];
+
+  function handleProjectChange(id: string) {
+    setProjectId(id);
+    if (!billableTouched) {
+      const project = projects.find((p) => p.id === id);
+      setBillable(project ? project.defaultBillable : true);
+    }
+  }
 
   return (
     <>
@@ -29,7 +42,7 @@ export default function ProjectTaskSelect({
           name="projectId"
           className="inp"
           value={projectId}
-          onChange={(e) => setProjectId(e.target.value)}
+          onChange={(e) => handleProjectChange(e.target.value)}
         >
           <option value="">No project</option>
           {projects.map((p) => (
@@ -49,6 +62,21 @@ export default function ProjectTaskSelect({
           </select>
         </div>
       )}
+
+      <label className="flex items-center gap-2 pb-2.5 text-sm text-slate-600 dark:text-slate-400 cursor-pointer">
+        <input
+          type="checkbox"
+          name="billable"
+          value="true"
+          checked={billable}
+          onChange={(e) => {
+            setBillable(e.target.checked);
+            setBillableTouched(true);
+          }}
+          className="h-4 w-4 rounded border-slate-300 dark:border-slate-600 dark:bg-slate-800 text-violet-600 focus:ring-violet-500/40"
+        />
+        Billable
+      </label>
     </>
   );
 }
