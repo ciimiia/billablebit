@@ -18,7 +18,7 @@ export default async function DashboardPage() {
 
   const [projects, runningEntry, weekEntries] = await Promise.all([
     prisma.project.findMany({
-      where: { companyId: user.companyId, archived: false },
+      where: { organizationId: user.organizationId, archived: false },
       orderBy: { name: "asc" },
     }),
     prisma.timeEntry.findFirst({ where: { userId: user.id, end: null }, include: { project: true } }),

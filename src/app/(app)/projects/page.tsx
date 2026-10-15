@@ -10,7 +10,7 @@ export default async function ProjectsPage() {
   if (user.role !== "ADMIN") redirect("/dashboard");
 
   const projects = await prisma.project.findMany({
-    where: { companyId: user.companyId },
+    where: { organizationId: user.organizationId },
     orderBy: [{ archived: "asc" }, { name: "asc" }],
   });
 

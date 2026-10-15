@@ -28,7 +28,7 @@ export default async function TimesheetPage({
       orderBy: { start: "asc" },
     }),
     prisma.project.findMany({
-      where: { companyId: user.companyId, archived: false },
+      where: { organizationId: user.organizationId, archived: false },
       orderBy: { name: "asc" },
     }),
   ]);

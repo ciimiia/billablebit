@@ -25,7 +25,7 @@ export async function createManualEntryAction(
   }
 
   if (projectId) {
-    const project = await prisma.project.findFirst({ where: { id: projectId, companyId: user.companyId } });
+    const project = await prisma.project.findFirst({ where: { id: projectId, organizationId: user.organizationId } });
     if (!project) return { error: "Project not found." };
   }
 
@@ -37,7 +37,7 @@ export async function createManualEntryAction(
   }
 
   await prisma.timeEntry.create({
-    data: { userId: user.id, projectId, note, start, end },
+    data: { userId: user.id, organizationId: user.organizationId, projectId, note, start, end },
   });
 
   revalidatePath("/timesheet");

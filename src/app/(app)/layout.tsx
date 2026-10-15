@@ -9,11 +9,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 
-  const company = await prisma.company.findUnique({ where: { id: user.companyId } });
+  const organization = await prisma.organization.findUnique({ where: { id: user.organizationId } });
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
-      <Navbar user={{ name: user.name, role: user.role }} companyName={company?.name ?? ""} />
+      <Navbar user={{ name: user.name, role: user.role }} organizationName={organization?.name ?? ""} />
       <main className="mx-auto max-w-5xl px-4 py-6">{children}</main>
     </div>
   );

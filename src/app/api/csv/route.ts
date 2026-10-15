@@ -29,7 +29,7 @@ export async function GET(req: NextRequest) {
       projectId: params.get("projectId") ?? undefined,
     },
     offsetMin,
-    user.companyId
+    user.organizationId
   );
 
   const entries = await prisma.timeEntry.findMany({

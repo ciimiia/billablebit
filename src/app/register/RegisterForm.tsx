@@ -42,7 +42,7 @@ export default function RegisterForm() {
   return (
     <form action={formAction} onSubmit={handleSubmit} className="card space-y-4" noValidate>
       <div>
-        <h1 className="text-2xl font-semibold text-slate-900 dark:text-slate-50">Create your company</h1>
+        <h1 className="text-2xl font-semibold text-slate-900 dark:text-slate-50">Create your organization</h1>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">You&apos;ll be the admin — invite your team afterwards.</p>
       </div>
 
@@ -54,12 +54,12 @@ export default function RegisterForm() {
       )}
 
       <div>
-        <label className="label" htmlFor="companyName">Company name</label>
+        <label className="label" htmlFor="organizationName">Organization name</label>
         <div className="relative">
           <BuildingIcon className="h-[18px] w-[18px] absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
           <input
-            id="companyName"
-            name="companyName"
+            id="organizationName"
+            name="organizationName"
             type="text"
             required
             placeholder="Acme Inc."
@@ -95,7 +95,7 @@ export default function RegisterForm() {
             name="email"
             type="email"
             required
-            placeholder="you@company.com"
+            placeholder="you@acme.com"
             className="inp pl-10"
             autoComplete="email"
           />
@@ -144,16 +144,16 @@ export default function RegisterForm() {
           onChange={(e) => setAgreed(e.target.checked)}
           className="mt-0.5 h-4 w-4 rounded border-slate-300 dark:border-slate-600 dark:bg-slate-800 text-violet-600 focus:ring-violet-500/40"
         />
-        I agree this company will be managed by me as its administrator.
+        I agree this organization will be managed by me as its administrator.
       </label>
 
       <button type="submit" disabled={pending} className="btn w-full">
         {pending ? (
           <>
-            <SpinnerIcon /> Creating company...
+            <SpinnerIcon /> Creating organization...
           </>
         ) : (
-          "Create company"
+          "Create organization"
         )}
       </button>
 

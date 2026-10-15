@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { SESSION_COOKIE, verifySessionToken } from "@/lib/auth";
 
 const PUBLIC_EXACT_PATHS = ["/", "/login", "/register"];
-const PUBLIC_PREFIXES = ["/blog"];
+const PUBLIC_PREFIXES = ["/blog", "/invite"];
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;

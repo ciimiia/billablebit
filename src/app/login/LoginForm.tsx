@@ -34,7 +34,7 @@ export default function LoginForm() {
             name="email"
             type="email"
             required
-            placeholder="you@company.com"
+            placeholder="you@acme.com"
             className="inp pl-10"
             autoComplete="email"
             autoFocus

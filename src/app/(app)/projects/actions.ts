@@ -12,14 +12,14 @@ export async function createProjectAction(formData: FormData) {
 
   if (!name) throw new Error("Name is required.");
 
-  await prisma.project.create({ data: { name, color, companyId: admin.companyId } });
+  await prisma.project.create({ data: { name, color, organizationId: admin.organizationId } });
   revalidatePath("/projects");
 }
 
 export async function archiveProjectAction(id: string) {
   const admin = await requireAdmin();
   const result = await prisma.project.updateMany({
-    where: { id, companyId: admin.companyId },
+    where: { id, organizationId: admin.organizationId },
     data: { archived: true },
   });
   if (result.count === 0) throw new Error("Project not found.");
@@ -29,7 +29,7 @@ export async function archiveProjectAction(id: string) {
 export async function restoreProjectAction(id: string) {
   const admin = await requireAdmin();
   const result = await prisma.project.updateMany({
-    where: { id, companyId: admin.companyId },
+    where: { id, organizationId: admin.organizationId },
     data: { archived: false },
   });
   if (result.count === 0) throw new Error("Project not found.");

@@ -14,13 +14,13 @@ export async function clockInAction(formData: FormData) {
 
   const projectId = String(formData.get("projectId") ?? "") || null;
   if (projectId) {
-    const project = await prisma.project.findFirst({ where: { id: projectId, companyId: user.companyId } });
+    const project = await prisma.project.findFirst({ where: { id: projectId, organizationId: user.organizationId } });
     if (!project) throw new Error("Project not found.");
   }
   const note = String(formData.get("note") ?? "").trim();
 
   await prisma.timeEntry.create({
-    data: { userId: user.id, projectId, note, start: new Date() },
+    data: { userId: user.id, organizationId: user.organizationId, projectId, note, start: new Date() },
   });
 
   revalidatePath("/dashboard");
@@ -42,12 +42,12 @@ export async function clockOutAction(entryId: string) {
 export async function deleteEntryAction(entryId: string) {
   const user = await requireUser();
 
-  const entry = await prisma.timeEntry.findUnique({ where: { id: entryId }, include: { user: true } });
+  const entry = await prisma.timeEntry.findUnique({ where: { id: entryId } });
   if (!entry) throw new Error("Not found");
 
   const isOwnEntry = entry.userId === user.id;
-  const isCompanyAdmin = user.role === "ADMIN" && entry.user.companyId === user.companyId;
-  if (!isOwnEntry && !isCompanyAdmin) throw new Error("Not allowed");
+  const isOrganizationAdmin = user.role === "ADMIN" && entry.organizationId === user.organizationId;
+  if (!isOwnEntry && !isOrganizationAdmin) throw new Error("Not allowed");
 
   await prisma.timeEntry.delete({ where: { id: entryId } });
 

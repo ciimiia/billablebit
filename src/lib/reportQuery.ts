@@ -9,11 +9,11 @@ export type ReportFilters = {
 
 /**
  * Builds a Prisma `where` clause for TimeEntry from report filter searchParams, in the
- * viewer's local timezone. Always scoped to the admin's own company via the entry's user,
- * so one company's admin can never see or export another company's data.
+ * viewer's local timezone. Always scoped to the admin's own organization, so one
+ * organization's admin can never see or export another organization's data.
  */
-export function buildWhere(filters: ReportFilters, offsetMin: number, companyId: string) {
-  const where: Record<string, unknown> = { user: { companyId } };
+export function buildWhere(filters: ReportFilters, offsetMin: number, organizationId: string) {
+  const where: Record<string, unknown> = { organizationId };
 
   if (filters.from || filters.to) {
     const start: Record<string, Date> = {};

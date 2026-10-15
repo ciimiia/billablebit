@@ -16,12 +16,12 @@ export default async function ReportsPage({
 
   const offsetMin = await getOffsetMinutes();
   const filters = await searchParams;
-  const where = buildWhere(filters, offsetMin, admin.companyId);
+  const where = buildWhere(filters, offsetMin, admin.organizationId);
 
   const [entries, users, projects] = await Promise.all([
     prisma.timeEntry.findMany({ where, include: { user: true, project: true }, orderBy: { start: "desc" } }),
-    prisma.user.findMany({ where: { companyId: admin.companyId }, orderBy: { name: "asc" } }),
-    prisma.project.findMany({ where: { companyId: admin.companyId }, orderBy: { name: "asc" } }),
+    prisma.user.findMany({ where: { organizationId: admin.organizationId }, orderBy: { name: "asc" } }),
+    prisma.project.findMany({ where: { organizationId: admin.organizationId }, orderBy: { name: "asc" } }),
   ]);
 
   const now = new Date();

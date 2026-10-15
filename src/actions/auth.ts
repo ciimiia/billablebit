@@ -8,7 +8,7 @@ import { hashPassword, verifyPassword } from "@/lib/password";
 
 export type ActionState = { error?: string };
 
-async function startSession(user: { id: string; role: "ADMIN" | "EMPLOYEE" }) {
+export async function startSession(user: { id: string; role: "ADMIN" | "EMPLOYEE" }) {
   const token = await createSessionToken({ userId: user.id, role: user.role });
   (await cookies()).set(SESSION_COOKIE, token, {
     httpOnly: true,
@@ -20,12 +20,12 @@ async function startSession(user: { id: string; role: "ADMIN" | "EMPLOYEE" }) {
 }
 
 export async function registerAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const companyName = String(formData.get("companyName") ?? "").trim();
+  const organizationName = String(formData.get("organizationName") ?? "").trim();
   const name = String(formData.get("name") ?? "").trim();
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const password = String(formData.get("password") ?? "");
 
-  if (!companyName || !name || !email || !password) {
+  if (!organizationName || !name || !email || !password) {
     return { error: "All fields are required." };
   }
   if (password.length < 8) {
@@ -39,9 +39,9 @@ export async function registerAction(_prev: ActionState, formData: FormData): Pr
 
   const passwordHash = await hashPassword(password);
   const user = await prisma.$transaction(async (tx) => {
-    const company = await tx.company.create({ data: { name: companyName } });
+    const organization = await tx.organization.create({ data: { name: organizationName } });
     return tx.user.create({
-      data: { name, email, passwordHash, role: "ADMIN", companyId: company.id },
+      data: { name, email, passwordHash, role: "ADMIN", organizationId: organization.id },
     });
   });
 

@@ -1,8 +1,9 @@
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/session";
-import { setActiveAction } from "./actions";
-import AddMemberForm from "./AddMemberForm";
+import { setActiveAction, revokeInviteAction } from "./actions";
+import InviteMemberForm from "./InviteMemberForm";
+import CopyLinkButton from "@/components/CopyLinkButton";
 
 export const dynamic = "force-dynamic";
 
@@ -10,14 +11,44 @@ export default async function TeamPage() {
   const admin = await requireUser();
   if (admin.role !== "ADMIN") redirect("/dashboard");
 
-  const members = await prisma.user.findMany({
-    where: { companyId: admin.companyId },
-    orderBy: { createdAt: "asc" },
-  });
+  const [members, invites] = await Promise.all([
+    prisma.user.findMany({
+      where: { organizationId: admin.organizationId },
+      orderBy: { createdAt: "asc" },
+    }),
+    prisma.invite.findMany({
+      where: { organizationId: admin.organizationId, acceptedAt: null, expiresAt: { gt: new Date() } },
+      orderBy: { createdAt: "desc" },
+    }),
+  ]);
 
   return (
     <div className="space-y-6">
-      <AddMemberForm />
+      <InviteMemberForm />
+
+      {invites.length > 0 && (
+        <div className="card">
+          <h2 className="font-medium mb-3">Pending invites</h2>
+          <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+            {invites.map((i) => (
+              <li key={i.id} className="py-3 flex items-center justify-between gap-3 flex-wrap">
+                <div>
+                  <p className="text-sm font-medium">{i.email}</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    {i.role} · invited by {i.invitedByName} · expires {i.expiresAt.toLocaleDateString()}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <CopyLinkButton path={`/invite/${i.token}`} />
+                  <form action={revokeInviteAction.bind(null, i.id)}>
+                    <button type="submit" className="btn-danger">Revoke</button>
+                  </form>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <div className="card">
         <h2 className="font-medium mb-3">Team</h2>

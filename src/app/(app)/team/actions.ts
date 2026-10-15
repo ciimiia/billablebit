@@ -3,35 +3,58 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
-import { hashPassword } from "@/lib/password";
+import { generateInviteToken, inviteExpiresAt } from "@/lib/invite";
 
-export type AddMemberState = { error?: string };
+export type InviteState = { error?: string; inviteToken?: string };
 
-export async function addMemberAction(_prev: AddMemberState, formData: FormData): Promise<AddMemberState> {
+export async function createInviteAction(_prev: InviteState, formData: FormData): Promise<InviteState> {
   const admin = await requireAdmin();
 
-  const name = String(formData.get("name") ?? "").trim();
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
-  const password = String(formData.get("password") ?? "");
   const role = String(formData.get("role") ?? "EMPLOYEE") === "ADMIN" ? "ADMIN" : "EMPLOYEE";
 
-  if (!name || !email || !password) {
-    return { error: "Name, email and password are required." };
-  }
-  if (password.length < 8) {
-    return { error: "Temporary password must be at least 8 characters." };
+  if (!email) {
+    return { error: "Email is required." };
   }
 
-  const existing = await prisma.user.findUnique({ where: { email } });
-  if (existing) {
+  const existingUser = await prisma.user.findUnique({ where: { email } });
+  if (existingUser) {
     return { error: "A user with that email already exists." };
   }
 
-  const passwordHash = await hashPassword(password);
-  await prisma.user.create({ data: { name, email, passwordHash, role, companyId: admin.companyId } });
+  const pendingInvite = await prisma.invite.findFirst({
+    where: { email, organizationId: admin.organizationId, acceptedAt: null, expiresAt: { gt: new Date() } },
+  });
+  if (pendingInvite) {
+    return { error: "An invite is already pending for this email." };
+  }
+
+  const invite = await prisma.invite.create({
+    data: {
+      email,
+      role,
+      organizationId: admin.organizationId,
+      invitedByName: admin.name,
+      token: generateInviteToken(),
+      expiresAt: inviteExpiresAt(),
+    },
+  });
 
   revalidatePath("/team");
-  return {};
+  return { inviteToken: invite.token };
+}
+
+export async function revokeInviteAction(inviteId: string) {
+  const admin = await requireAdmin();
+
+  const result = await prisma.invite.deleteMany({
+    where: { id: inviteId, organizationId: admin.organizationId },
+  });
+  if (result.count === 0) {
+    throw new Error("Invite not found.");
+  }
+
+  revalidatePath("/team");
 }
 
 export async function setActiveAction(id: string, active: boolean) {
@@ -41,7 +64,7 @@ export async function setActiveAction(id: string, active: boolean) {
   }
 
   const result = await prisma.user.updateMany({
-    where: { id, companyId: admin.companyId },
+    where: { id, organizationId: admin.organizationId },
     data: { active },
   });
   if (result.count === 0) {

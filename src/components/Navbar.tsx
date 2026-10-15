@@ -8,7 +8,7 @@ import ThemeToggle from "@/components/ThemeToggle";
 
 type NavUser = { name: string; role: "ADMIN" | "EMPLOYEE" };
 
-export default function Navbar({ user, companyName }: { user: NavUser; companyName: string }) {
+export default function Navbar({ user, organizationName }: { user: NavUser; organizationName: string }) {
   const pathname = usePathname();
 
   const links = [
@@ -38,10 +38,10 @@ export default function Navbar({ user, companyName }: { user: NavUser; companyNa
             <Logo className="h-7 w-7" />
             <span className="hidden sm:flex items-baseline gap-1.5">
               <span className="font-semibold text-slate-900 dark:text-slate-100">Timesheet</span>
-              {companyName && (
+              {organizationName && (
                 <>
                   <span className="text-slate-300 dark:text-slate-600">·</span>
-                  <span className="text-sm text-slate-500 dark:text-slate-400 max-w-[12rem] truncate">{companyName}</span>
+                  <span className="text-sm text-slate-500 dark:text-slate-400 max-w-[12rem] truncate">{organizationName}</span>
                 </>
               )}
             </span>
