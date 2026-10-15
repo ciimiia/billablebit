@@ -8,9 +8,13 @@ const initialState: OrgSettingsFormState = {};
 export default function OrgSettingsForm({
   tolerancePercent,
   fiscalMonthStartDay,
+  targetHourlyRate,
+  currency,
 }: {
   tolerancePercent: number;
   fiscalMonthStartDay: number;
+  targetHourlyRate: number | null;
+  currency: string;
 }) {
   const [state, formAction, pending] = useActionState(updateOrganizationSettingsAction, initialState);
 
@@ -47,6 +51,19 @@ export default function OrgSettingsForm({
             max="28"
             required
             defaultValue={fiscalMonthStartDay}
+            className="inp"
+          />
+        </div>
+        <div className="min-w-[200px]">
+          <label className="label" htmlFor="targetHourlyRate">Target rate ({currency}/hr)</label>
+          <input
+            id="targetHourlyRate"
+            name="targetHourlyRate"
+            type="number"
+            step="0.01"
+            min="0"
+            defaultValue={targetHourlyRate ?? ""}
+            placeholder="Optional"
             className="inp"
           />
         </div>

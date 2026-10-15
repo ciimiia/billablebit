@@ -32,6 +32,8 @@ export default async function TeamPage() {
         <OrgSettingsForm
           tolerancePercent={organization?.tolerancePercent ?? 10}
           fiscalMonthStartDay={organization?.fiscalMonthStartDay ?? 1}
+          targetHourlyRate={organization?.targetHourlyRateCents != null ? organization.targetHourlyRateCents / 100 : null}
+          currency={organization?.defaultCurrency ?? "USD"}
         />
       </div>
 

@@ -30,6 +30,16 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
   const currency = organization?.defaultCurrency ?? "USD";
   const usage = (await computeProjectUsageMap(user.organizationId, [project.id])).get(project.id);
 
+  const isFixedPrice = project.pricingModel === "FIXED_PRICE";
+  const fixedAmountCents = project.fixedAmountCents ?? 0;
+  const hoursUsed = usage?.hoursUsed ?? 0;
+  const costUsedCents = usage?.costUsedCents ?? 0;
+  const profitCents = fixedAmountCents - costUsedCents;
+  const effectiveRateCents = hoursUsed > 0 ? fixedAmountCents / hoursUsed : null;
+  const targetRateCents = organization?.targetHourlyRateCents ?? null;
+  const belowTarget = effectiveRateCents !== null && targetRateCents !== null && effectiveRateCents < targetRateCents;
+  const overEstimate = project.budgetHours != null && hoursUsed > project.budgetHours;
+
   return (
     <div className="space-y-6">
       <Link href="/projects" className="text-sm text-violet-600 dark:text-violet-400 hover:underline">← Back to projects</Link>
@@ -77,6 +87,26 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
               placeholder="Optional"
             />
           </div>
+          <div className="min-w-[140px]">
+            <label className="label" htmlFor="pricingModel">Pricing</label>
+            <select id="pricingModel" name="pricingModel" defaultValue={project.pricingModel} className="inp">
+              <option value="HOURLY">Hourly</option>
+              <option value="FIXED_PRICE">Fixed price</option>
+            </select>
+          </div>
+          <div className="min-w-[120px]">
+            <label className="label" htmlFor="fixedAmount">Fixed amount ({currency})</label>
+            <input
+              id="fixedAmount"
+              name="fixedAmount"
+              type="number"
+              step="0.01"
+              min="0"
+              defaultValue={project.fixedAmountCents != null ? (project.fixedAmountCents / 100).toFixed(2) : ""}
+              className="inp"
+              placeholder="If fixed price"
+            />
+          </div>
           <label className="flex items-center gap-2 pb-2.5 text-sm text-slate-600 dark:text-slate-400 cursor-pointer">
             <input
               type="checkbox"
@@ -111,6 +141,53 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
           </div>
         )}
       </div>
+
+      {isFixedPrice && (
+        <div className="card">
+          <h2 className="font-medium mb-3">Fixed-price summary</h2>
+
+          {(belowTarget || overEstimate) && (
+            <div className="mb-3 space-y-2">
+              {belowTarget && (
+                <p className="rounded-lg bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 px-3 py-2 text-sm text-red-600 dark:text-red-400">
+                  Effective rate ({formatMoney(effectiveRateCents ?? 0, currency)}/hr) is below the organization&apos;s target rate ({formatMoney(targetRateCents ?? 0, currency)}/hr).
+                </p>
+              )}
+              {overEstimate && (
+                <p className="rounded-lg bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 px-3 py-2 text-sm text-amber-700 dark:text-amber-400">
+                  Hours spent ({formatHours(hoursUsed)}) exceed the estimate ({formatHours(project.budgetHours ?? 0)}).
+                </p>
+              )}
+            </div>
+          )}
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <div>
+              <p className="text-xs text-slate-400 dark:text-slate-500 uppercase tracking-wide">Hours spent</p>
+              <p className="mt-1 text-lg font-semibold text-slate-900 dark:text-slate-100">{formatHours(hoursUsed)}</p>
+            </div>
+            <div>
+              <p className="text-xs text-slate-400 dark:text-slate-500 uppercase tracking-wide">Cost</p>
+              <p className="mt-1 text-lg font-semibold text-slate-900 dark:text-slate-100">{formatMoney(costUsedCents, currency)}</p>
+            </div>
+            <div>
+              <p className="text-xs text-slate-400 dark:text-slate-500 uppercase tracking-wide">Profit</p>
+              <p className={`mt-1 text-lg font-semibold ${profitCents < 0 ? "text-red-600 dark:text-red-400" : "text-slate-900 dark:text-slate-100"}`}>
+                {formatMoney(profitCents, currency)}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs text-slate-400 dark:text-slate-500 uppercase tracking-wide">Effective rate</p>
+              <p className={`mt-1 text-lg font-semibold ${belowTarget ? "text-red-600 dark:text-red-400" : "text-slate-900 dark:text-slate-100"}`}>
+                {effectiveRateCents === null ? "–" : `${formatMoney(effectiveRateCents, currency)}/hr`}
+              </p>
+              {targetRateCents !== null && (
+                <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">Target: {formatMoney(targetRateCents, currency)}/hr</p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="card space-y-4">
         <div>

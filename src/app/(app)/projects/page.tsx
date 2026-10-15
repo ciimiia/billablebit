@@ -69,6 +69,17 @@ export default async function ProjectsPage() {
             <label className="label" htmlFor="budgetAmount">Budget ({currency})</label>
             <input id="budgetAmount" name="budgetAmount" type="number" step="0.01" min="0" className="inp" placeholder="Optional" />
           </div>
+          <div className="min-w-[140px]">
+            <label className="label" htmlFor="pricingModel">Pricing</label>
+            <select id="pricingModel" name="pricingModel" defaultValue="HOURLY" className="inp">
+              <option value="HOURLY">Hourly</option>
+              <option value="FIXED_PRICE">Fixed price</option>
+            </select>
+          </div>
+          <div className="min-w-[120px]">
+            <label className="label" htmlFor="fixedAmount">Fixed amount ({currency})</label>
+            <input id="fixedAmount" name="fixedAmount" type="number" step="0.01" min="0" className="inp" placeholder="If fixed price" />
+          </div>
           <label className="flex items-center gap-2 pb-2.5 text-sm text-slate-600 dark:text-slate-400 cursor-pointer">
             <input
               type="checkbox"
@@ -102,6 +113,11 @@ export default async function ProjectsPage() {
                           <span className="text-slate-400 dark:text-slate-500 font-normal"> — {p.client.name}</span>
                         )}
                       </span>
+                      {p.pricingModel === "FIXED_PRICE" && (
+                        <span className="shrink-0 inline-block rounded-full px-2 py-0.5 text-[10px] font-medium border text-violet-700 dark:text-violet-400 border-violet-200 dark:border-violet-500/30 bg-violet-50 dark:bg-violet-500/10">
+                          Fixed {formatMoney(p.fixedAmountCents ?? 0, currency)}
+                        </span>
+                      )}
                     </Link>
                     {p.archived ? (
                       <form action={restoreProjectAction.bind(null, p.id)}>

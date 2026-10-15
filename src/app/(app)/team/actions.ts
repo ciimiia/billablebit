@@ -67,6 +67,7 @@ export async function updateOrganizationSettingsAction(
 
   const tolerancePercent = Number(formData.get("tolerancePercent") ?? NaN);
   const fiscalMonthStartDay = Number(formData.get("fiscalMonthStartDay") ?? NaN);
+  const targetHourlyRateRaw = String(formData.get("targetHourlyRate") ?? "").trim();
 
   if (!Number.isFinite(tolerancePercent) || tolerancePercent < 0 || tolerancePercent > 100) {
     return { error: "Tolerance percent must be between 0 and 100." };
@@ -75,9 +76,18 @@ export async function updateOrganizationSettingsAction(
     return { error: "Fiscal month boundary must be a whole day between 1 and 28." };
   }
 
+  let targetHourlyRateCents: number | null = null;
+  if (targetHourlyRateRaw) {
+    const n = Number(targetHourlyRateRaw);
+    if (!Number.isFinite(n) || n < 0) {
+      return { error: "Target hourly rate must be a positive number." };
+    }
+    targetHourlyRateCents = Math.round(n * 100);
+  }
+
   await prisma.organization.update({
     where: { id: admin.organizationId },
-    data: { tolerancePercent, fiscalMonthStartDay },
+    data: { tolerancePercent, fiscalMonthStartDay, targetHourlyRateCents },
   });
 
   revalidatePath("/team");

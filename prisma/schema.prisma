@@ -31,6 +31,11 @@ enum EmploymentType {
   CUSTOM
 }
 
+enum ProjectPricingModel {
+  HOURLY
+  FIXED_PRICE
+}
+
 model Organization {
   id                   String      @id @default(cuid())
   name                 String
@@ -38,6 +43,7 @@ model Organization {
   defaultCurrency      String      @default("USD")
   tolerancePercent     Int         @default(10)
   fiscalMonthStartDay  Int         @default(1)
+  targetHourlyRateCents Int?
   createdAt            DateTime    @default(now())
   users           User[]
   projects        Project[]
@@ -102,6 +108,8 @@ model Project {
   defaultBillable Boolean      @default(true)
   budgetHours     Float?
   budgetAmountCents Int?
+  pricingModel    ProjectPricingModel @default(HOURLY)
+  fixedAmountCents Int?
   tasks           Task[]
   timeEntries     TimeEntry[]
   billRates       BillRate[]

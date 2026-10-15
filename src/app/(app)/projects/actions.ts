@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
 import { checkBudgetAlerts } from "@/lib/budgetAlerts";
+import type { ProjectPricingModel } from "@prisma/client";
 
 function parseBudgetHours(formData: FormData): number | null {
   const raw = String(formData.get("budgetHours") ?? "").trim();
@@ -19,6 +20,18 @@ function parseBudgetAmountCents(formData: FormData): number | null {
   return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : null;
 }
 
+function parsePricing(formData: FormData): { pricingModel: ProjectPricingModel; fixedAmountCents: number | null } {
+  const pricingModel = String(formData.get("pricingModel") ?? "HOURLY") === "FIXED_PRICE" ? "FIXED_PRICE" : "HOURLY";
+  if (pricingModel === "HOURLY") return { pricingModel, fixedAmountCents: null };
+
+  const raw = String(formData.get("fixedAmount") ?? "").trim();
+  const n = Number(raw);
+  if (!raw || !Number.isFinite(n) || n < 0) {
+    throw new Error("A fixed amount is required for fixed-price projects.");
+  }
+  return { pricingModel, fixedAmountCents: Math.round(n * 100) };
+}
+
 export async function createProjectAction(formData: FormData) {
   const admin = await requireAdmin();
 
@@ -28,6 +41,7 @@ export async function createProjectAction(formData: FormData) {
   const defaultBillable = formData.get("defaultBillable") === "true";
   const budgetHours = parseBudgetHours(formData);
   const budgetAmountCents = parseBudgetAmountCents(formData);
+  const { pricingModel, fixedAmountCents } = parsePricing(formData);
 
   if (!name) throw new Error("Name is required.");
 
@@ -37,7 +51,17 @@ export async function createProjectAction(formData: FormData) {
   }
 
   await prisma.project.create({
-    data: { name, color, clientId, defaultBillable, budgetHours, budgetAmountCents, organizationId: admin.organizationId },
+    data: {
+      name,
+      color,
+      clientId,
+      defaultBillable,
+      budgetHours,
+      budgetAmountCents,
+      pricingModel,
+      fixedAmountCents,
+      organizationId: admin.organizationId,
+    },
   });
   revalidatePath("/projects");
 }
@@ -70,6 +94,7 @@ export async function updateProjectSettingsAction(formData: FormData) {
   const defaultBillable = formData.get("defaultBillable") === "true";
   const budgetHours = parseBudgetHours(formData);
   const budgetAmountCents = parseBudgetAmountCents(formData);
+  const { pricingModel, fixedAmountCents } = parsePricing(formData);
 
   const project = await prisma.project.findFirst({ where: { id: projectId, organizationId: admin.organizationId } });
   if (!project) throw new Error("Project not found.");
@@ -81,7 +106,7 @@ export async function updateProjectSettingsAction(formData: FormData) {
 
   await prisma.project.update({
     where: { id: projectId },
-    data: { clientId, defaultBillable, budgetHours, budgetAmountCents },
+    data: { clientId, defaultBillable, budgetHours, budgetAmountCents, pricingModel, fixedAmountCents },
   });
 
   await checkBudgetAlerts(projectId);
