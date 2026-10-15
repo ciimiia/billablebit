@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/session";
@@ -102,6 +103,10 @@ export default async function ReportsPage({
 
   return (
     <div className="space-y-6">
+      <div className="flex justify-end">
+        <Link href="/reports/monthly" className="btn-ghost">Monthly targets →</Link>
+      </div>
+
       <div className="card">
         <form className="flex flex-wrap items-end gap-3">
           <div>

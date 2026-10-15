@@ -1,6 +1,6 @@
 const DAY_MS = 86400000;
 
-function isWeekday(date: Date): boolean {
+export function isWeekday(date: Date): boolean {
   const d = date.getUTCDay();
   return d !== 0 && d !== 6;
 }
