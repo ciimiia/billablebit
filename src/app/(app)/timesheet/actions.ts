@@ -3,8 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/session";
-import { getOffsetMinutes, parse } from "@/lib/tz";
+import { getOffsetMinutes, parse, startOfWeek } from "@/lib/tz";
 import { hasOverlap, resolveProjectAndTask } from "@/lib/entryValidation";
+import { isWeekLocked } from "@/lib/timesheets";
 
 export type ManualEntryState = { error?: string };
 
@@ -40,6 +41,10 @@ export async function createManualEntryAction(
     return { error: "This overlaps with another time entry." };
   }
 
+  if (await isWeekLocked(user.id, start, offsetMin)) {
+    return { error: "That date falls in a week that has been approved and is locked." };
+  }
+
   const billable = formData.get("billable") === "true";
   const tagIds = formData.getAll("tagIds").map(String);
   const tags = tagIds.length
@@ -63,4 +68,39 @@ export async function createManualEntryAction(
   revalidatePath("/timesheet");
   revalidatePath("/dashboard");
   return {};
+}
+
+/** Employee submits a week for review. Resubmitting after a rejection clears the old reviewer/comment. */
+export async function submitTimesheetAction(weekStartYmd: string) {
+  const user = await requireUser();
+  const offsetMin = await getOffsetMinutes();
+  const weekStart = startOfWeek(parse(weekStartYmd, "00:00", offsetMin), offsetMin);
+
+  const existing = await prisma.timesheet.findUnique({
+    where: { userId_weekStart: { userId: user.id, weekStart } },
+  });
+  if (existing?.status === "APPROVED") {
+    throw new Error("This week is already approved.");
+  }
+
+  await prisma.timesheet.upsert({
+    where: { userId_weekStart: { userId: user.id, weekStart } },
+    create: {
+      organizationId: user.organizationId,
+      userId: user.id,
+      weekStart,
+      status: "SUBMITTED",
+      submittedAt: new Date(),
+    },
+    update: {
+      status: "SUBMITTED",
+      submittedAt: new Date(),
+      comment: "",
+      reviewerId: null,
+      reviewedAt: null,
+    },
+  });
+
+  revalidatePath("/timesheet");
+  revalidatePath("/approvals");
 }

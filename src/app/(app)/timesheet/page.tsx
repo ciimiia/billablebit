@@ -3,8 +3,16 @@ import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/session";
 import { getOffsetMinutes, startOfWeek, addDays, ymd, weekdayLabel, monthDayLabel, dur, formatHours, hhmm } from "@/lib/tz";
 import { deleteEntryAction } from "../dashboard/actions";
+import { submitTimesheetAction } from "./actions";
 import EditEntryModal from "@/components/EditEntryModal";
 import ManualEntryForm from "./ManualEntryForm";
+
+const STATUS_STYLE: Record<string, string> = {
+  OPEN: "text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700",
+  SUBMITTED: "text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10",
+  APPROVED: "text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10",
+  REJECTED: "text-red-700 dark:text-red-400 border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-500/10",
+};
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +30,7 @@ export default async function TimesheetPage({
   const weekEnd = addDays(weekStart, 7);
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
 
-  const [entries, projects, tags] = await Promise.all([
+  const [entries, projects, tags, timesheet] = await Promise.all([
     prisma.timeEntry.findMany({
       where: { userId: user.id, start: { gte: weekStart, lt: weekEnd } },
       include: { project: { include: { client: true } }, task: true, tags: true },
@@ -37,7 +45,12 @@ export default async function TimesheetPage({
       where: { organizationId: user.organizationId },
       orderBy: { name: "asc" },
     }),
+    prisma.timesheet.findUnique({ where: { userId_weekStart: { userId: user.id, weekStart } } }),
   ]);
+
+  const status = timesheet?.status ?? "OPEN";
+  const locked = status === "APPROVED";
+  const canSubmit = status === "OPEN" || status === "REJECTED";
 
   const now = new Date();
   const hoursOf = (e: { start: Date; end: Date | null }) => dur(e.start, e.end ?? now);
@@ -82,6 +95,30 @@ export default async function TimesheetPage({
             <Link href={`/timesheet?w=${prevWeek}`} className="btn-ghost">← Prev</Link>
             <Link href={`/timesheet?w=${nextWeek}`} className="btn-ghost">Next →</Link>
           </div>
+        </div>
+
+        <div className="flex items-center justify-between gap-3 flex-wrap mb-4">
+          <div className="flex items-center gap-2">
+            <span className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-medium border ${STATUS_STYLE[status]}`}>
+              {status}
+            </span>
+            {status === "APPROVED" && (
+              <span className="text-xs text-slate-500 dark:text-slate-400">This week is locked. Ask an admin to reopen it to make changes.</span>
+            )}
+            {status === "SUBMITTED" && (
+              <span className="text-xs text-slate-500 dark:text-slate-400">Submitted, awaiting review.</span>
+            )}
+            {status === "REJECTED" && timesheet?.comment && (
+              <span className="text-xs text-red-600 dark:text-red-400">Rejected: &ldquo;{timesheet.comment}&rdquo;</span>
+            )}
+          </div>
+          {canSubmit && (
+            <form action={submitTimesheetAction.bind(null, ymd(weekStart, offsetMin))}>
+              <button type="submit" className="btn">
+                {status === "REJECTED" ? "Resubmit week" : "Submit week"}
+              </button>
+            </form>
+          )}
         </div>
 
         <div className="overflow-x-auto">
@@ -144,7 +181,7 @@ export default async function TimesheetPage({
         </div>
       </div>
 
-      <ManualEntryForm projects={projects} tags={tags} />
+      {!locked && <ManualEntryForm projects={projects} tags={tags} />}
 
       <div className="card">
         <h2 className="font-medium mb-3">Entries</h2>
@@ -187,24 +224,28 @@ export default async function TimesheetPage({
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
                   <span className="text-sm text-slate-600 dark:text-slate-400">{formatHours(hoursOf(e))}</span>
-                  <EditEntryModal
-                    entry={{
-                      id: e.id,
-                      date: ymd(e.start, offsetMin),
-                      from: hhmm(e.start, offsetMin),
-                      to: e.end ? hhmm(e.end, offsetMin) : "",
-                      projectId: e.projectId ?? "",
-                      taskId: e.taskId ?? "",
-                      tagIds: e.tags.map((t) => t.id),
-                      note: e.note,
-                      billable: e.billable,
-                    }}
-                    projects={projects}
-                    tags={tags}
-                  />
-                  <form action={deleteEntryAction.bind(null, e.id)}>
-                    <button type="submit" className="btn-danger">Delete</button>
-                  </form>
+                  {!locked && (
+                    <>
+                      <EditEntryModal
+                        entry={{
+                          id: e.id,
+                          date: ymd(e.start, offsetMin),
+                          from: hhmm(e.start, offsetMin),
+                          to: e.end ? hhmm(e.end, offsetMin) : "",
+                          projectId: e.projectId ?? "",
+                          taskId: e.taskId ?? "",
+                          tagIds: e.tags.map((t) => t.id),
+                          note: e.note,
+                          billable: e.billable,
+                        }}
+                        projects={projects}
+                        tags={tags}
+                      />
+                      <form action={deleteEntryAction.bind(null, e.id)}>
+                        <button type="submit" className="btn-danger">Delete</button>
+                      </form>
+                    </>
+                  )}
                 </div>
               </li>
             ))}

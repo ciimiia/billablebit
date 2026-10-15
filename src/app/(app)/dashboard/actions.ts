@@ -5,6 +5,8 @@ import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/session";
 import { getOffsetMinutes, parse } from "@/lib/tz";
 import { hasOverlap, resolveProjectAndTask } from "@/lib/entryValidation";
+import { isWeekLocked } from "@/lib/timesheets";
+import { logAudit, serializeEntry } from "@/lib/audit";
 
 export type EntryFormState = { error?: string; success?: boolean };
 
@@ -20,6 +22,11 @@ export async function clockInAction(formData: FormData) {
   const running = await prisma.timeEntry.findFirst({ where: { userId: user.id, end: null } });
   if (running) {
     throw new Error("A timer is already running.");
+  }
+
+  const offsetMin = await getOffsetMinutes();
+  if (await isWeekLocked(user.id, new Date(), offsetMin)) {
+    throw new Error("This week has been approved and is locked. Ask an admin to reopen it.");
   }
 
   const projectIdRaw = String(formData.get("projectId") ?? "") || null;
@@ -49,10 +56,14 @@ export async function clockInAction(formData: FormData) {
 
 export async function clockOutAction(entryId: string) {
   const user = await requireUser();
+  const offsetMin = await getOffsetMinutes();
 
   const entry = await prisma.timeEntry.findUnique({ where: { id: entryId } });
   if (!entry || entry.userId !== user.id) throw new Error("Not found");
   if (entry.end) throw new Error("Already stopped");
+  if (await isWeekLocked(entry.userId, entry.start, offsetMin)) {
+    throw new Error("This week has been approved and is locked. Ask an admin to reopen it.");
+  }
 
   await prisma.timeEntry.update({ where: { id: entryId }, data: { end: new Date() } });
 
@@ -62,6 +73,7 @@ export async function clockOutAction(entryId: string) {
 
 export async function deleteEntryAction(entryId: string) {
   const user = await requireUser();
+  const offsetMin = await getOffsetMinutes();
 
   const entry = await prisma.timeEntry.findUnique({ where: { id: entryId } });
   if (!entry) throw new Error("Not found");
@@ -70,7 +82,22 @@ export async function deleteEntryAction(entryId: string) {
   const isOrganizationAdmin = user.role === "ADMIN" && entry.organizationId === user.organizationId;
   if (!isOwnEntry && !isOrganizationAdmin) throw new Error("Not allowed");
 
+  if (await isWeekLocked(entry.userId, entry.start, offsetMin)) {
+    throw new Error("This week has been approved and is locked. Ask an admin to reopen it.");
+  }
+
   await prisma.timeEntry.delete({ where: { id: entryId } });
+
+  await logAudit({
+    organizationId: entry.organizationId,
+    userId: user.id,
+    userName: user.name,
+    action: "DELETE",
+    entity: "TimeEntry",
+    entityId: entry.id,
+    before: serializeEntry(entry),
+    after: null,
+  });
 
   revalidatePath("/dashboard");
   revalidatePath("/timesheet");
@@ -87,6 +114,10 @@ export async function updateEntryAction(_prev: EntryFormState, formData: FormDat
   const isOwnEntry = entry.userId === user.id;
   const isOrganizationAdmin = user.role === "ADMIN" && entry.organizationId === user.organizationId;
   if (!isOwnEntry && !isOrganizationAdmin) return { error: "Not allowed." };
+
+  if (await isWeekLocked(entry.userId, entry.start, offsetMin)) {
+    return { error: "This week has been approved and is locked. Ask an admin to reopen it." };
+  }
 
   const date = String(formData.get("date") ?? "");
   const from = String(formData.get("from") ?? "");
@@ -113,6 +144,10 @@ export async function updateEntryAction(_prev: EntryFormState, formData: FormDat
     return { error: "This overlaps with another time entry." };
   }
 
+  if (await isWeekLocked(entry.userId, start, offsetMin)) {
+    return { error: "That date falls in a week that has been approved and is locked." };
+  }
+
   const billable = formData.get("billable") === "true";
   const tagIds = await validTagIds(formData.getAll("tagIds").map(String), entry.organizationId);
 
@@ -127,6 +162,17 @@ export async function updateEntryAction(_prev: EntryFormState, formData: FormDat
       billable,
       tags: { set: tagIds.map((id) => ({ id })) },
     },
+  });
+
+  await logAudit({
+    organizationId: entry.organizationId,
+    userId: user.id,
+    userName: user.name,
+    action: "UPDATE",
+    entity: "TimeEntry",
+    entityId: entry.id,
+    before: serializeEntry(entry),
+    after: serializeEntry({ ...entry, start, end, projectId: resolved.projectId, taskId: resolved.taskId, note, billable }),
   });
 
   revalidatePath("/dashboard");

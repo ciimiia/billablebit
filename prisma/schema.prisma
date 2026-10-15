@@ -12,6 +12,13 @@ enum Role {
   EMPLOYEE
 }
 
+enum TimesheetStatus {
+  OPEN
+  SUBMITTED
+  APPROVED
+  REJECTED
+}
+
 model Organization {
   id              String      @id @default(cuid())
   name            String
@@ -26,21 +33,26 @@ model Organization {
   clients         Client[]
   billRates       BillRate[]
   costRates       CostRate[]
+  timesheets      Timesheet[]
+  auditLogs       AuditLog[]
 }
 
 model User {
-  id             String       @id @default(cuid())
-  organizationId String
-  organization   Organization @relation(fields: [organizationId], references: [id])
-  name           String
-  email          String       @unique
-  passwordHash   String
-  role           Role         @default(EMPLOYEE)
-  active         Boolean      @default(true)
-  createdAt      DateTime     @default(now())
-  timeEntries    TimeEntry[]
-  billRates      BillRate[]
-  costRates      CostRate[]
+  id                 String       @id @default(cuid())
+  organizationId     String
+  organization       Organization @relation(fields: [organizationId], references: [id])
+  name               String
+  email              String       @unique
+  passwordHash       String
+  role               Role         @default(EMPLOYEE)
+  active             Boolean      @default(true)
+  createdAt          DateTime     @default(now())
+  timeEntries        TimeEntry[]
+  billRates          BillRate[]
+  costRates          CostRate[]
+  timesheets         Timesheet[] @relation("TimesheetUser")
+  reviewedTimesheets Timesheet[] @relation("TimesheetReviewer")
+  auditLogs          AuditLog[]
 
   @@index([organizationId])
 }
@@ -150,6 +162,45 @@ model Tag {
 
   @@unique([organizationId, name])
   @@index([organizationId])
+}
+
+model Timesheet {
+  id             String          @id @default(cuid())
+  organizationId String
+  organization   Organization    @relation(fields: [organizationId], references: [id])
+  userId         String
+  user           User            @relation("TimesheetUser", fields: [userId], references: [id])
+  weekStart      DateTime
+  status         TimesheetStatus @default(OPEN)
+  reviewerId     String?
+  reviewer       User?           @relation("TimesheetReviewer", fields: [reviewerId], references: [id])
+  comment        String          @default("")
+  submittedAt    DateTime?
+  reviewedAt     DateTime?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  @@unique([userId, weekStart])
+  @@index([organizationId])
+  @@index([organizationId, status])
+}
+
+model AuditLog {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  userId         String
+  user           User         @relation(fields: [userId], references: [id])
+  userName       String
+  action         String
+  entity         String
+  entityId       String
+  before         Json?
+  after          Json?
+  createdAt      DateTime     @default(now())
+
+  @@index([organizationId])
+  @@index([entity, entityId])
 }
 
 model Invite {

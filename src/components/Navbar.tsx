@@ -19,6 +19,7 @@ export default function Navbar({ user, organizationName }: { user: NavUser; orga
           { href: "/projects", label: "Projects" },
           { href: "/team", label: "Team" },
           { href: "/reports", label: "Reports" },
+          { href: "/approvals", label: "Approvals" },
         ]
       : []),
   ];
