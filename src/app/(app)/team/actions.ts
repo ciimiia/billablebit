@@ -57,6 +57,33 @@ export async function revokeInviteAction(inviteId: string) {
   revalidatePath("/team");
 }
 
+export type OrgSettingsFormState = { error?: string };
+
+export async function updateOrganizationSettingsAction(
+  _prev: OrgSettingsFormState,
+  formData: FormData
+): Promise<OrgSettingsFormState> {
+  const admin = await requireAdmin();
+
+  const tolerancePercent = Number(formData.get("tolerancePercent") ?? NaN);
+  const fiscalMonthStartDay = Number(formData.get("fiscalMonthStartDay") ?? NaN);
+
+  if (!Number.isFinite(tolerancePercent) || tolerancePercent < 0 || tolerancePercent > 100) {
+    return { error: "Tolerance percent must be between 0 and 100." };
+  }
+  if (!Number.isInteger(fiscalMonthStartDay) || fiscalMonthStartDay < 1 || fiscalMonthStartDay > 28) {
+    return { error: "Fiscal month boundary must be a whole day between 1 and 28." };
+  }
+
+  await prisma.organization.update({
+    where: { id: admin.organizationId },
+    data: { tolerancePercent, fiscalMonthStartDay },
+  });
+
+  revalidatePath("/team");
+  return {};
+}
+
 export async function setActiveAction(id: string, active: boolean) {
   const admin = await requireAdmin();
   if (id === admin.id && !active) {

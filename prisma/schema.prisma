@@ -25,12 +25,20 @@ enum TimeOffStatus {
   REJECTED
 }
 
+enum EmploymentType {
+  FULL_TIME
+  PART_TIME
+  CUSTOM
+}
+
 model Organization {
-  id              String      @id @default(cuid())
-  name            String
-  timezone        String      @default("UTC")
-  defaultCurrency String      @default("USD")
-  createdAt       DateTime    @default(now())
+  id                   String      @id @default(cuid())
+  name                 String
+  timezone             String      @default("UTC")
+  defaultCurrency      String      @default("USD")
+  tolerancePercent     Int         @default(10)
+  fiscalMonthStartDay  Int         @default(1)
+  createdAt            DateTime    @default(now())
   users           User[]
   projects        Project[]
   timeEntries     TimeEntry[]
@@ -44,6 +52,7 @@ model Organization {
   timeOffTypes    TimeOffType[]
   timeOffRequests TimeOffRequest[]
   holidays        Holiday[]
+  employmentTargets EmploymentTarget[]
 }
 
 model User {
@@ -64,6 +73,7 @@ model User {
   auditLogs          AuditLog[]
   timeOffRequests         TimeOffRequest[] @relation("TimeOffRequestUser")
   reviewedTimeOffRequests TimeOffRequest[] @relation("TimeOffRequestReviewer")
+  employmentTargets       EmploymentTarget[]
 
   @@index([organizationId])
 }
@@ -161,6 +171,21 @@ model CostRate {
 
   @@index([organizationId])
   @@index([userId, projectId, validFrom])
+}
+
+model EmploymentTarget {
+  id             String         @id @default(cuid())
+  organizationId String
+  organization   Organization   @relation(fields: [organizationId], references: [id])
+  userId         String
+  user           User           @relation(fields: [userId], references: [id])
+  type           EmploymentType
+  monthlyHours   Float
+  validFrom      DateTime
+  createdAt      DateTime       @default(now())
+
+  @@index([organizationId])
+  @@index([userId, validFrom])
 }
 
 model Tag {

@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/session";
 import { setActiveAction, revokeInviteAction } from "./actions";
 import InviteMemberForm from "./InviteMemberForm";
+import OrgSettingsForm from "./OrgSettingsForm";
 import CopyLinkButton from "@/components/CopyLinkButton";
 
 export const dynamic = "force-dynamic";
@@ -12,7 +13,7 @@ export default async function TeamPage() {
   const admin = await requireUser();
   if (admin.role !== "ADMIN") redirect("/dashboard");
 
-  const [members, invites] = await Promise.all([
+  const [members, invites, organization] = await Promise.all([
     prisma.user.findMany({
       where: { organizationId: admin.organizationId },
       orderBy: { createdAt: "asc" },
@@ -21,10 +22,19 @@ export default async function TeamPage() {
       where: { organizationId: admin.organizationId, acceptedAt: null, expiresAt: { gt: new Date() } },
       orderBy: { createdAt: "desc" },
     }),
+    prisma.organization.findUnique({ where: { id: admin.organizationId } }),
   ]);
 
   return (
     <div className="space-y-6">
+      <div className="card">
+        <h2 className="font-medium mb-3">Organization settings</h2>
+        <OrgSettingsForm
+          tolerancePercent={organization?.tolerancePercent ?? 10}
+          fiscalMonthStartDay={organization?.fiscalMonthStartDay ?? 1}
+        />
+      </div>
+
       <InviteMemberForm />
 
       {invites.length > 0 && (

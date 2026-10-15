@@ -5,7 +5,15 @@ import { requireUser } from "@/lib/session";
 import { getOffsetMinutes, ymd } from "@/lib/tz";
 import { formatMoney } from "@/lib/money";
 import { createBillRateAction, createCostRateAction, deleteBillRateAction, deleteCostRateAction } from "./rateActions";
+import { deleteEmploymentTargetAction } from "./targetActions";
 import RateForm from "./RateForm";
+import TargetForm from "./TargetForm";
+
+const EMPLOYMENT_TYPE_LABEL: Record<string, string> = {
+  FULL_TIME: "Full time",
+  PART_TIME: "Part time",
+  CUSTOM: "Custom",
+};
 
 export const dynamic = "force-dynamic";
 
@@ -16,12 +24,13 @@ export default async function TeamMemberPage({ params }: { params: Promise<{ id:
   const { id } = await params;
   const offsetMin = await getOffsetMinutes();
 
-  const [member, organization, projects, billRates, costRates] = await Promise.all([
+  const [member, organization, projects, billRates, costRates, targets] = await Promise.all([
     prisma.user.findFirst({ where: { id, organizationId: admin.organizationId } }),
     prisma.organization.findUnique({ where: { id: admin.organizationId } }),
     prisma.project.findMany({ where: { organizationId: admin.organizationId, archived: false }, orderBy: { name: "asc" } }),
     prisma.billRate.findMany({ where: { userId: id, organizationId: admin.organizationId }, include: { project: true }, orderBy: { validFrom: "desc" } }),
     prisma.costRate.findMany({ where: { userId: id, organizationId: admin.organizationId }, include: { project: true }, orderBy: { validFrom: "desc" } }),
+    prisma.employmentTarget.findMany({ where: { userId: id, organizationId: admin.organizationId }, orderBy: { validFrom: "desc" } }),
   ]);
 
   if (!member || !organization) notFound();
@@ -33,6 +42,34 @@ export default async function TeamMemberPage({ params }: { params: Promise<{ id:
       <div className="card">
         <h1 className="text-lg font-semibold text-slate-900 dark:text-slate-100">{member.name}</h1>
         <p className="text-sm text-slate-500 dark:text-slate-400">{member.email} · {member.role}</p>
+      </div>
+
+      <div className="card space-y-4">
+        <div>
+          <h2 className="font-medium mb-3">New monthly target</h2>
+          <TargetForm userId={member.id} />
+        </div>
+
+        <div className="border-t border-slate-100 dark:border-slate-800 pt-4">
+          <h2 className="font-medium mb-3">Target history</h2>
+          {targets.length === 0 ? (
+            <p className="text-sm text-slate-500 dark:text-slate-400">No targets set yet.</p>
+          ) : (
+            <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+              {targets.map((t) => (
+                <li key={t.id} className="py-2.5 flex items-center justify-between gap-3">
+                  <div>
+                    <span className="text-sm font-medium">{t.monthlyHours}h/mo</span>
+                    <span className="text-sm text-slate-500 dark:text-slate-400"> · {EMPLOYMENT_TYPE_LABEL[t.type]} · from {ymd(t.validFrom, offsetMin)}</span>
+                  </div>
+                  <form action={deleteEmploymentTargetAction.bind(null, t.id, member.id)}>
+                    <button type="submit" className="btn-danger">Delete</button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </div>
 
       <div className="card space-y-4">
