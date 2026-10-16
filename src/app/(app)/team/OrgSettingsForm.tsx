@@ -10,11 +10,17 @@ export default function OrgSettingsForm({
   fiscalMonthStartDay,
   targetHourlyRate,
   currency,
+  companyName,
+  companyAddress,
+  logoUrl,
 }: {
   tolerancePercent: number;
   fiscalMonthStartDay: number;
   targetHourlyRate: number | null;
   currency: string;
+  companyName: string | null;
+  companyAddress: string | null;
+  logoUrl: string | null;
 }) {
   const [state, formAction, pending] = useActionState(updateOrganizationSettingsAction, initialState);
 
@@ -67,10 +73,26 @@ export default function OrgSettingsForm({
             className="inp"
           />
         </div>
-        <button type="submit" disabled={pending} className="btn">
-          {pending ? "Saving..." : "Save"}
-        </button>
       </div>
+
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="min-w-[200px]">
+          <label className="label" htmlFor="companyName">Company name</label>
+          <input id="companyName" name="companyName" type="text" defaultValue={companyName ?? ""} placeholder="Appears on invoices" className="inp" />
+        </div>
+        <div className="flex-1 min-w-[220px]">
+          <label className="label" htmlFor="companyAddress">Company address</label>
+          <input id="companyAddress" name="companyAddress" type="text" defaultValue={companyAddress ?? ""} placeholder="Optional" className="inp" />
+        </div>
+        <div className="flex-1 min-w-[220px]">
+          <label className="label" htmlFor="logoUrl">Logo URL</label>
+          <input id="logoUrl" name="logoUrl" type="url" defaultValue={logoUrl ?? ""} placeholder="https://..." className="inp" />
+        </div>
+      </div>
+
+      <button type="submit" disabled={pending} className="btn">
+        {pending ? "Saving..." : "Save"}
+      </button>
     </form>
   );
 }

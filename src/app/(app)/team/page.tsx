@@ -34,6 +34,9 @@ export default async function TeamPage() {
           fiscalMonthStartDay={organization?.fiscalMonthStartDay ?? 1}
           targetHourlyRate={organization?.targetHourlyRateCents != null ? organization.targetHourlyRateCents / 100 : null}
           currency={organization?.defaultCurrency ?? "USD"}
+          companyName={organization?.companyName ?? null}
+          companyAddress={organization?.companyAddress ?? null}
+          logoUrl={organization?.logoUrl ?? null}
         />
       </div>
 

@@ -85,9 +85,13 @@ export async function updateOrganizationSettingsAction(
     targetHourlyRateCents = Math.round(n * 100);
   }
 
+  const companyName = String(formData.get("companyName") ?? "").trim() || null;
+  const companyAddress = String(formData.get("companyAddress") ?? "").trim() || null;
+  const logoUrl = String(formData.get("logoUrl") ?? "").trim() || null;
+
   await prisma.organization.update({
     where: { id: admin.organizationId },
-    data: { tolerancePercent, fiscalMonthStartDay, targetHourlyRateCents },
+    data: { tolerancePercent, fiscalMonthStartDay, targetHourlyRateCents, companyName, companyAddress, logoUrl },
   });
 
   revalidatePath("/team");

@@ -36,6 +36,12 @@ enum ProjectPricingModel {
   FIXED_PRICE
 }
 
+enum InvoiceStatus {
+  DRAFT
+  SENT
+  PAID
+}
+
 model Organization {
   id                   String      @id @default(cuid())
   name                 String
@@ -44,6 +50,10 @@ model Organization {
   tolerancePercent     Int         @default(10)
   fiscalMonthStartDay  Int         @default(1)
   targetHourlyRateCents Int?
+  nextInvoiceNumber    Int         @default(1)
+  companyName          String?
+  companyAddress       String?
+  logoUrl              String?
   createdAt            DateTime    @default(now())
   users           User[]
   projects        Project[]
@@ -60,6 +70,7 @@ model Organization {
   holidays        Holiday[]
   employmentTargets EmploymentTarget[]
   budgetAlerts    BudgetAlert[]
+  invoices        Invoice[]
 }
 
 model User {
@@ -92,6 +103,7 @@ model Client {
   name           String
   archived       Boolean      @default(false)
   projects       Project[]
+  invoices       Invoice[]
 
   @@index([organizationId])
 }
@@ -146,9 +158,12 @@ model TimeEntry {
   end            DateTime?
   billable       Boolean      @default(true)
   tags           Tag[]
+  invoiceLineId  String?
+  invoiceLine    InvoiceLine? @relation(fields: [invoiceLineId], references: [id])
 
   @@index([userId, start])
   @@index([organizationId])
+  @@index([invoiceLineId])
 }
 
 model BillRate {
@@ -311,6 +326,38 @@ model Holiday {
 
   @@unique([organizationId, date])
   @@index([organizationId])
+}
+
+model Invoice {
+  id             String        @id @default(cuid())
+  organizationId String
+  organization   Organization  @relation(fields: [organizationId], references: [id])
+  clientId       String
+  client         Client        @relation(fields: [clientId], references: [id])
+  number         Int
+  issueDate      DateTime
+  dueDate        DateTime?
+  currency       String
+  status         InvoiceStatus @default(DRAFT)
+  lines          InvoiceLine[]
+  createdAt      DateTime      @default(now())
+
+  @@unique([organizationId, number])
+  @@index([organizationId])
+  @@index([clientId])
+}
+
+model InvoiceLine {
+  id          String      @id @default(cuid())
+  invoiceId   String
+  invoice     Invoice     @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  description String
+  quantity    Float
+  rateCents   Int
+  amountCents Int
+  timeEntries TimeEntry[]
+
+  @@index([invoiceId])
 }
 
 model Invite {
