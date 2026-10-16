@@ -37,6 +37,7 @@ export default async function TeamPage() {
           companyName={organization?.companyName ?? null}
           companyAddress={organization?.companyAddress ?? null}
           logoUrl={organization?.logoUrl ?? null}
+          idleThresholdMinutes={organization?.idleThresholdMinutes ?? 10}
         />
       </div>
 

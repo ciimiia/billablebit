@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
 import Navbar from "@/components/Navbar";
+import TimerActivityWatcher from "@/components/TimerActivityWatcher";
 import { acknowledgeBudgetAlertAction } from "@/app/(app)/projects/actions";
 
 export const dynamic = "force-dynamic";
@@ -31,6 +32,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
       <Navbar user={{ name: user.name, role: user.role }} organizationName={organization?.name ?? ""} />
+      <TimerActivityWatcher />
       <main className="mx-auto max-w-5xl px-4 py-6 space-y-4">
         {budgetAlerts.length > 0 && (
           <div className="space-y-2">

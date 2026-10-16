@@ -75,6 +75,7 @@ export default function Navbar({ user, organizationName }: { user: NavUser; orga
             {initials}
           </span>
           <span className="hidden md:inline text-sm text-slate-600 dark:text-slate-400">{user.name}</span>
+          <Link href="/settings" className="btn-ghost px-3 py-1.5 text-xs">Settings</Link>
           <form action={logoutAction}>
             <button type="submit" className="btn-ghost px-3 py-1.5 text-xs">
               Sign out

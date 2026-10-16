@@ -54,6 +54,7 @@ model Organization {
   companyName          String?
   companyAddress       String?
   logoUrl              String?
+  idleThresholdMinutes Int         @default(10)
   createdAt            DateTime    @default(now())
   users           User[]
   projects        Project[]
@@ -83,6 +84,9 @@ model User {
   passwordHash       String
   role               Role         @default(EMPLOYEE)
   active             Boolean      @default(true)
+  reminderEnabled    Boolean      @default(false)
+  reminderStartTime  String?
+  reminderEndTime    String?
   createdAt          DateTime     @default(now())
   timeEntries        TimeEntry[]
   billRates          BillRate[]

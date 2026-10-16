@@ -13,6 +13,7 @@ export default function OrgSettingsForm({
   companyName,
   companyAddress,
   logoUrl,
+  idleThresholdMinutes,
 }: {
   tolerancePercent: number;
   fiscalMonthStartDay: number;
@@ -21,6 +22,7 @@ export default function OrgSettingsForm({
   companyName: string | null;
   companyAddress: string | null;
   logoUrl: string | null;
+  idleThresholdMinutes: number;
 }) {
   const [state, formAction, pending] = useActionState(updateOrganizationSettingsAction, initialState);
 
@@ -70,6 +72,20 @@ export default function OrgSettingsForm({
             min="0"
             defaultValue={targetHourlyRate ?? ""}
             placeholder="Optional"
+            className="inp"
+          />
+        </div>
+        <div className="min-w-[180px]">
+          <label className="label" htmlFor="idleThresholdMinutes">Idle threshold (minutes)</label>
+          <input
+            id="idleThresholdMinutes"
+            name="idleThresholdMinutes"
+            type="number"
+            step="1"
+            min="1"
+            max="180"
+            required
+            defaultValue={idleThresholdMinutes}
             className="inp"
           />
         </div>
