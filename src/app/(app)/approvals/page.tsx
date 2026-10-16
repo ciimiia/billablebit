@@ -6,6 +6,7 @@ import { getOffsetMinutes, addDays, monthDayLabel, ymd, dur, formatHours } from 
 import { weekStartFromParam } from "@/lib/timesheets";
 import { reopenTimesheetAction, approveTimeOffRequestAction, rejectTimeOffRequestAction } from "./actions";
 import ApprovalForm from "./ApprovalForm";
+import Avatar from "@/components/Avatar";
 
 const TIME_OFF_STATUS_STYLE: Record<string, string> = {
   PENDING: "text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10",
@@ -83,20 +84,23 @@ export default async function ApprovalsPage({
 
             return (
               <li key={u.id} className="py-3 flex items-start justify-between gap-3 flex-wrap">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <p className="text-sm font-medium">{u.name}</p>
-                    <span className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-medium border ${STATUS_STYLE[status]}`}>
-                      {status}
-                    </span>
+                <div className="flex items-start gap-3 min-w-0">
+                  <Avatar name={u.name} avatarUrl={u.avatarUrl} />
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <p className="text-sm font-medium">{u.name}</p>
+                      <span className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-medium border ${STATUS_STYLE[status]}`}>
+                        {status}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">{formatHours(hours)} logged</p>
+                    {timesheet?.comment && (
+                      <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                        {timesheet.reviewer ? `${timesheet.reviewer.name}: ` : ""}
+                        &ldquo;{timesheet.comment}&rdquo;
+                      </p>
+                    )}
                   </div>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">{formatHours(hours)} logged</p>
-                  {timesheet?.comment && (
-                    <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                      {timesheet.reviewer ? `${timesheet.reviewer.name}: ` : ""}
-                      &ldquo;{timesheet.comment}&rdquo;
-                    </p>
-                  )}
                 </div>
 
                 <div className="shrink-0">
@@ -121,20 +125,23 @@ export default async function ApprovalsPage({
           <ul className="divide-y divide-slate-100 dark:divide-slate-800">
             {timeOffRequests.map((r) => (
               <li key={r.id} className="py-3 flex items-center justify-between gap-3 flex-wrap">
-                <div>
-                  <p className="text-sm font-medium flex items-center gap-2">
-                    {r.user.name}
-                    <span className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-medium border ${TIME_OFF_STATUS_STYLE[r.status]}`}>
-                      {r.status}
-                    </span>
-                  </p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                    <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: r.type.color }} />
-                    {r.type.name} · {ymd(r.startDate, offsetMin)}
-                    {r.startHalfDay ? " (half)" : ""} – {ymd(r.endDate, offsetMin)}
-                    {r.endHalfDay ? " (half)" : ""}
-                    {r.note ? ` · ${r.note}` : ""}
-                  </p>
+                <div className="flex items-center gap-3">
+                  <Avatar name={r.user.name} avatarUrl={r.user.avatarUrl} />
+                  <div>
+                    <p className="text-sm font-medium flex items-center gap-2">
+                      {r.user.name}
+                      <span className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-medium border ${TIME_OFF_STATUS_STYLE[r.status]}`}>
+                        {r.status}
+                      </span>
+                    </p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                      <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: r.type.color }} />
+                      {r.type.name} · {ymd(r.startDate, offsetMin)}
+                      {r.startHalfDay ? " (half)" : ""} – {ymd(r.endDate, offsetMin)}
+                      {r.endHalfDay ? " (half)" : ""}
+                      {r.note ? ` · ${r.note}` : ""}
+                    </p>
+                  </div>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   <form action={approveTimeOffRequestAction.bind(null, r.id)}>

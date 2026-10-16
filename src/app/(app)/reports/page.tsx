@@ -9,6 +9,7 @@ import { formatMoney } from "@/lib/money";
 import { deleteSavedReportFilterAction } from "./actions";
 import SaveFilterForm from "./SaveFilterForm";
 import BarChartList from "@/components/BarChartList";
+import Avatar from "@/components/Avatar";
 
 export const dynamic = "force-dynamic";
 
@@ -296,7 +297,12 @@ export default async function ReportsPage({
                 <tbody>
                   {rows.map((r, i) => (
                     <tr key={i} className="border-t border-slate-100 dark:border-slate-800">
-                      <td className="py-2 pr-3">{r.employeeName}</td>
+                      <td className="py-2 pr-3">
+                        <span className="flex items-center gap-2">
+                          <Avatar name={r.employeeName} avatarUrl={r.employeeAvatarUrl} size="sm" />
+                          {r.employeeName}
+                        </span>
+                      </td>
                       <td className="py-2 pr-3">{r.clientName || "–"}</td>
                       <td className="py-2 pr-3">{r.projectName || "–"}</td>
                       <td className="py-2 pr-3">{r.taskName || "–"}</td>

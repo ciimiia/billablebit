@@ -5,8 +5,9 @@ import { usePathname } from "next/navigation";
 import { logoutAction } from "@/actions/auth";
 import Logo from "@/components/Logo";
 import ThemeToggle from "@/components/ThemeToggle";
+import Avatar from "@/components/Avatar";
 
-type NavUser = { name: string; role: "ADMIN" | "EMPLOYEE" };
+type NavUser = { name: string; role: "ADMIN" | "EMPLOYEE"; avatarUrl?: string | null };
 
 export default function Navbar({ user, organizationName }: { user: NavUser; organizationName: string }) {
   const pathname = usePathname();
@@ -26,13 +27,6 @@ export default function Navbar({ user, organizationName }: { user: NavUser; orga
         ]
       : []),
   ];
-
-  const initials = user.name
-    .split(" ")
-    .map((n) => n[0])
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
 
   return (
     <nav className="sticky top-0 z-20 border-b border-slate-200/70 dark:border-slate-800/70 bg-white/80 dark:bg-slate-950/80 backdrop-blur-md">
@@ -71,9 +65,9 @@ export default function Navbar({ user, organizationName }: { user: NavUser; orga
         </div>
         <div className="flex items-center gap-3">
           <ThemeToggle />
-          <span className="hidden sm:flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-300">
-            {initials}
-          </span>
+          <Link href="/profile" className="hidden sm:flex" aria-label="Your profile">
+            <Avatar name={user.name} avatarUrl={user.avatarUrl} size="md" />
+          </Link>
           <span className="hidden md:inline text-sm text-slate-600 dark:text-slate-400">{user.name}</span>
           <Link href="/settings" className="btn-ghost px-3 py-1.5 text-xs">Settings</Link>
           <form action={logoutAction}>

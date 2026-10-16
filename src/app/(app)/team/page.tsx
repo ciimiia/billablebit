@@ -6,6 +6,7 @@ import { setActiveAction, revokeInviteAction } from "./actions";
 import InviteMemberForm from "./InviteMemberForm";
 import OrgSettingsForm from "./OrgSettingsForm";
 import CopyLinkButton from "@/components/CopyLinkButton";
+import Avatar from "@/components/Avatar";
 
 export const dynamic = "force-dynamic";
 
@@ -72,16 +73,19 @@ export default async function TeamPage() {
         <ul className="divide-y divide-slate-100 dark:divide-slate-800">
           {members.map((m) => (
             <li key={m.id} className="py-3 flex items-center justify-between gap-3">
-              <div>
-                <p className="text-sm font-medium">
-                  {m.name} {m.id === admin.id && <span className="text-slate-400 dark:text-slate-500">(you)</span>}
-                </p>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  {m.email} · {m.role} {!m.active && <span className="text-red-500 dark:text-red-400">· inactive</span>}
-                </p>
+              <div className="flex items-center gap-3 min-w-0">
+                <Avatar name={m.name} avatarUrl={m.avatarUrl} />
+                <div className="min-w-0">
+                  <p className="text-sm font-medium truncate">
+                    {m.name} {m.id === admin.id && <span className="text-slate-400 dark:text-slate-500">(you)</span>}
+                  </p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                    {m.jobTitle ? `${m.jobTitle} · ` : ""}{m.email} · {m.role} {!m.active && <span className="text-red-500 dark:text-red-400">· inactive</span>}
+                  </p>
+                </div>
               </div>
               <div className="flex items-center gap-2 shrink-0">
-                <Link href={`/team/${m.id}`} className="btn-ghost text-xs px-3 py-1.5">Rates</Link>
+                <Link href={`/team/${m.id}`} className="btn-ghost text-xs px-3 py-1.5">Profile</Link>
                 {m.active ? (
                   <form action={setActiveAction.bind(null, m.id, false)}>
                     <button type="submit" disabled={m.id === admin.id} className="btn-danger">

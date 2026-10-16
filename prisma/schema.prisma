@@ -87,6 +87,12 @@ model User {
   reminderEnabled    Boolean      @default(false)
   reminderStartTime  String?
   reminderEndTime    String?
+  avatarUrl          String?
+  jobTitle           String?
+  phone              String?
+  locale             String?
+  timezone           String?
+  workingHours       Json         @default("{\"mon\":{\"enabled\":true,\"start\":\"09:00\",\"end\":\"17:00\"},\"tue\":{\"enabled\":true,\"start\":\"09:00\",\"end\":\"17:00\"},\"wed\":{\"enabled\":true,\"start\":\"09:00\",\"end\":\"17:00\"},\"thu\":{\"enabled\":true,\"start\":\"09:00\",\"end\":\"17:00\"},\"fri\":{\"enabled\":true,\"start\":\"09:00\",\"end\":\"17:00\"},\"sat\":{\"enabled\":false,\"start\":\"09:00\",\"end\":\"17:00\"},\"sun\":{\"enabled\":false,\"start\":\"09:00\",\"end\":\"17:00\"}}")
   createdAt          DateTime     @default(now())
   timeEntries        TimeEntry[]
   billRates          BillRate[]

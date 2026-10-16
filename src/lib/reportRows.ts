@@ -7,6 +7,7 @@ import { resolveAmount, amountForHours, type RateRow } from "@/lib/rates";
 export type ReportRow = {
   employeeName: string;
   employeeEmail: string;
+  employeeAvatarUrl: string | null;
   clientName: string;
   projectName: string;
   taskName: string;
@@ -54,6 +55,7 @@ export async function computeReportRows(
     return {
       employeeName: e.user.name,
       employeeEmail: e.user.email,
+      employeeAvatarUrl: e.user.avatarUrl,
       clientName: e.project?.client?.name ?? "",
       projectName: e.project?.name ?? "",
       taskName: e.task?.name ?? "",
