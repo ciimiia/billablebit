@@ -1,9 +1,7 @@
 import { NextRequest } from "next/server";
-import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
-import { getOffsetMinutes, ymd, hhmm, dur } from "@/lib/tz";
-import { buildWhere } from "@/lib/reportQuery";
-import { resolveAmount, amountForHours, type RateRow } from "@/lib/rates";
+import { getOffsetMinutes } from "@/lib/tz";
+import { computeReportRows } from "@/lib/reportRows";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +20,7 @@ export async function GET(req: NextRequest) {
 
   const offsetMin = await getOffsetMinutes();
   const params = req.nextUrl.searchParams;
-  const where = buildWhere(
+  const { rows } = await computeReportRows(
     {
       from: params.get("from") ?? undefined,
       to: params.get("to") ?? undefined,
@@ -36,22 +34,6 @@ export async function GET(req: NextRequest) {
     user.organizationId
   );
 
-  const [entries, organization, billRates, costRates] = await Promise.all([
-    prisma.timeEntry.findMany({
-      where,
-      include: { user: true, project: { include: { client: true } }, task: true, tags: true },
-      orderBy: { start: "asc" },
-    }),
-    prisma.organization.findUnique({ where: { id: user.organizationId } }),
-    prisma.billRate.findMany({ where: { organizationId: user.organizationId } }),
-    prisma.costRate.findMany({ where: { organizationId: user.organizationId } }),
-  ]);
-
-  const defaultCurrency = organization?.defaultCurrency ?? "USD";
-  const billRateRows: RateRow[] = billRates;
-  const costRateRows: RateRow[] = costRates;
-
-  const now = new Date();
   const header = [
     "Employee",
     "Email",
@@ -69,33 +51,27 @@ export async function GET(req: NextRequest) {
     "Tags",
     "Note",
   ];
-  const rows = entries.map((e) => {
-    const hours = dur(e.start, e.end ?? now);
-    const bill = resolveAmount(billRateRows, e.userId, e.projectId, e.start, defaultCurrency);
-    const cost = resolveAmount(costRateRows, e.userId, e.projectId, e.start, defaultCurrency);
-    const billAmount = e.billable ? amountForHours(hours, bill) : 0;
-    const costAmount = amountForHours(hours, cost);
+  const csvRows = rows.map((r) =>
+    [
+      r.employeeName,
+      r.employeeEmail,
+      r.clientName,
+      r.projectName,
+      r.taskName,
+      r.date,
+      r.start,
+      r.end,
+      r.hours.toFixed(2),
+      r.billable ? "Yes" : "No",
+      (r.billAmountCents / 100).toFixed(2),
+      (r.costAmountCents / 100).toFixed(2),
+      r.currency,
+      r.tags.join("; "),
+      r.note,
+    ].map(csvCell)
+  );
 
-    return [
-      e.user.name,
-      e.user.email,
-      e.project?.client?.name ?? "",
-      e.project?.name ?? "",
-      e.task?.name ?? "",
-      ymd(e.start, offsetMin),
-      hhmm(e.start, offsetMin),
-      e.end ? hhmm(e.end, offsetMin) : "",
-      hours.toFixed(2),
-      e.billable ? "Yes" : "No",
-      (billAmount / 100).toFixed(2),
-      (costAmount / 100).toFixed(2),
-      bill.currency,
-      e.tags.map((t) => t.name).join("; "),
-      e.note,
-    ].map(csvCell);
-  });
-
-  const csv = [header, ...rows].map((r) => r.join(",")).join("\n");
+  const csv = [header, ...csvRows].map((r) => r.join(",")).join("\n");
 
   return new Response(csv, {
     headers: {

@@ -71,6 +71,7 @@ model Organization {
   employmentTargets EmploymentTarget[]
   budgetAlerts    BudgetAlert[]
   invoices        Invoice[]
+  savedReportFilters SavedReportFilter[]
 }
 
 model User {
@@ -92,6 +93,7 @@ model User {
   timeOffRequests         TimeOffRequest[] @relation("TimeOffRequestUser")
   reviewedTimeOffRequests TimeOffRequest[] @relation("TimeOffRequestReviewer")
   employmentTargets       EmploymentTarget[]
+  savedReportFilters      SavedReportFilter[]
 
   @@index([organizationId])
 }
@@ -164,6 +166,9 @@ model TimeEntry {
   @@index([userId, start])
   @@index([organizationId])
   @@index([invoiceLineId])
+  @@index([organizationId, start])
+  @@index([organizationId, projectId])
+  @@index([organizationId, billable])
 }
 
 model BillRate {
@@ -358,6 +363,19 @@ model InvoiceLine {
   timeEntries TimeEntry[]
 
   @@index([invoiceId])
+}
+
+model SavedReportFilter {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  userId         String
+  user           User         @relation(fields: [userId], references: [id])
+  name           String
+  params         Json
+  createdAt      DateTime     @default(now())
+
+  @@index([organizationId])
 }
 
 model Invite {
