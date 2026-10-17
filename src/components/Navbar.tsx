@@ -30,9 +30,9 @@ export default function Navbar({ user, organizationName }: { user: NavUser; orga
 
   return (
     <nav className="sticky top-0 z-20 border-b border-slate-200/70 dark:border-slate-800/70 bg-white/80 dark:bg-slate-950/80 backdrop-blur-md">
-      <div className="mx-auto max-w-5xl px-4 flex items-center justify-between h-16">
-        <div className="flex items-center gap-8">
-          <Link href="/dashboard" className="flex items-center gap-2">
+      <div className="mx-auto max-w-6xl px-4 flex items-center justify-between h-16 gap-4">
+        <div className="flex items-center gap-4 min-w-0 flex-1">
+          <Link href="/dashboard" className="flex items-center gap-2 shrink-0">
             <Logo className="h-7 w-7" />
             <span className="hidden sm:flex items-baseline gap-1.5">
               <span className="font-semibold text-slate-900 dark:text-slate-100">Timesheet</span>
@@ -44,14 +44,14 @@ export default function Navbar({ user, organizationName }: { user: NavUser; orga
               )}
             </span>
           </Link>
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1 overflow-x-auto min-w-0 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
             {links.map((l) => {
               const active = pathname === l.href;
               return (
                 <Link
                   key={l.href}
                   href={l.href}
-                  className={`rounded-lg px-3 py-2 text-sm font-medium transition ${
+                  className={`rounded-lg px-3 py-2 text-sm font-medium transition whitespace-nowrap shrink-0 ${
                     active
                       ? "bg-violet-50 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300"
                       : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800"
@@ -63,15 +63,15 @@ export default function Navbar({ user, organizationName }: { user: NavUser; orga
             })}
           </div>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 shrink-0">
           <ThemeToggle />
-          <Link href="/profile" className="hidden sm:flex" aria-label="Your profile">
+          <Link href="/profile" className="hidden sm:flex shrink-0" aria-label="Your profile">
             <Avatar name={user.name} avatarUrl={user.avatarUrl} size="md" />
           </Link>
-          <span className="hidden md:inline text-sm text-slate-600 dark:text-slate-400">{user.name}</span>
-          <Link href="/settings" className="btn-ghost px-3 py-1.5 text-xs">Settings</Link>
+          <span className="hidden lg:inline text-sm text-slate-600 dark:text-slate-400 whitespace-nowrap">{user.name}</span>
+          <Link href="/settings" className="btn-ghost px-2.5 py-1.5 text-xs whitespace-nowrap hidden sm:inline-flex">Settings</Link>
           <form action={logoutAction}>
-            <button type="submit" className="btn-ghost px-3 py-1.5 text-xs">
+            <button type="submit" className="btn-ghost px-2.5 py-1.5 text-xs whitespace-nowrap">
               Sign out
             </button>
           </form>
