@@ -29,7 +29,7 @@ export default function BarChartList({
               <div className="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
                 <div
                   className="h-full rounded-full"
-                  style={{ width: `${(item.value / max) * 100}%`, backgroundColor: item.color ?? "#8b5cf6" }}
+                  style={{ width: `${(item.value / max) * 100}%`, backgroundColor: item.color ?? "#ff8a3d" }}
                 />
               </div>
             </div>

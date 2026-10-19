@@ -86,7 +86,7 @@ export default async function ProjectsPage() {
               name="defaultBillable"
               value="true"
               defaultChecked
-              className="h-4 w-4 rounded border-slate-300 dark:border-slate-600 dark:bg-slate-800 text-violet-600 focus:ring-violet-500/40"
+              className="h-4 w-4 rounded border-slate-300 dark:border-slate-600 dark:bg-slate-800 text-orange-600 focus:ring-orange-500/40"
             />
             Billable by default
           </label>
@@ -114,7 +114,7 @@ export default async function ProjectsPage() {
                         )}
                       </span>
                       {p.pricingModel === "FIXED_PRICE" && (
-                        <span className="shrink-0 inline-block rounded-full px-2 py-0.5 text-[10px] font-medium border text-violet-700 dark:text-violet-400 border-violet-200 dark:border-violet-500/30 bg-violet-50 dark:bg-violet-500/10">
+                        <span className="shrink-0 inline-block rounded-full px-2 py-0.5 text-[10px] font-medium border text-orange-700 dark:text-orange-400 border-orange-200 dark:border-orange-500/30 bg-orange-50 dark:bg-orange-500/10">
                           Fixed {formatMoney(p.fixedAmountCents ?? 0, currency)}
                         </span>
                       )}

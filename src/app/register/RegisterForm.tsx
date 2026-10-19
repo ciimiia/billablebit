@@ -142,7 +142,7 @@ export default function RegisterForm() {
           type="checkbox"
           checked={agreed}
           onChange={(e) => setAgreed(e.target.checked)}
-          className="mt-0.5 h-4 w-4 rounded border-slate-300 dark:border-slate-600 dark:bg-slate-800 text-violet-600 focus:ring-violet-500/40"
+          className="mt-0.5 h-4 w-4 rounded border-slate-300 dark:border-slate-600 dark:bg-slate-800 text-orange-600 focus:ring-orange-500/40"
         />
         I agree this organization will be managed by me as its administrator.
       </label>
@@ -163,7 +163,7 @@ export default function RegisterForm() {
 
       <p className="text-center text-sm text-slate-500 dark:text-slate-400 pt-1">
         Already have an account?{" "}
-        <Link href="/login" className="text-violet-600 dark:text-violet-400 hover:underline font-medium">Sign in</Link>
+        <Link href="/login" className="text-orange-600 dark:text-orange-400 hover:underline font-medium">Sign in</Link>
       </p>
     </form>
   );

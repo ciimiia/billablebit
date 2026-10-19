@@ -161,12 +161,12 @@ export default function TimerActivityWatcher() {
     <>
       {showReminder && (
         <div className="fixed top-20 inset-x-0 z-40 flex justify-center px-4">
-          <div className="flex items-center gap-3 rounded-lg border border-violet-200 dark:border-violet-500/30 bg-violet-50 dark:bg-violet-500/10 px-4 py-2.5 text-sm text-violet-800 dark:text-violet-300 shadow-sm">
+          <div className="flex items-center gap-3 rounded-lg border border-orange-200 dark:border-orange-500/30 bg-orange-50 dark:bg-orange-500/10 px-4 py-2.5 text-sm text-orange-800 dark:text-orange-300 shadow-sm">
             <span>You don&apos;t have a timer running right now.</span>
             <button
               type="button"
               onClick={() => setShowReminder(false)}
-              className="text-violet-700 dark:text-violet-300 hover:underline shrink-0"
+              className="text-orange-700 dark:text-orange-300 hover:underline shrink-0"
             >
               Dismiss
             </button>

@@ -113,15 +113,15 @@ export default async function LandingPage() {
         <div className="absolute inset-0 -z-20 bg-grid" />
         <div
           className="absolute -top-24 right-[6%] -z-10 h-80 w-80 rounded-full blur-3xl animate-blob"
-          style={{ background: "radial-gradient(circle, rgba(139,92,246,0.22), transparent 70%)" }}
+          style={{ background: "radial-gradient(circle, rgba(255,138,61,0.22), transparent 70%)" }}
         />
         <div
           className="absolute top-16 left-[2%] -z-10 h-64 w-64 rounded-full blur-3xl animate-blob"
-          style={{ background: "radial-gradient(circle, rgba(6,182,212,0.18), transparent 70%)", animationDelay: "4s" }}
+          style={{ background: "radial-gradient(circle, rgba(22,48,92,0.3), transparent 70%)", animationDelay: "4s" }}
         />
         <div
           className="absolute top-40 right-[28%] -z-10 h-56 w-56 rounded-full blur-3xl animate-blob"
-          style={{ background: "radial-gradient(circle, rgba(236,72,153,0.12), transparent 70%)", animationDelay: "8s" }}
+          style={{ background: "radial-gradient(circle, rgba(22,48,92,0.22), transparent 70%)", animationDelay: "8s" }}
         />
 
         <div className="mx-auto max-w-6xl px-4 pt-8 pb-12 sm:pt-12 sm:pb-16">
@@ -139,22 +139,35 @@ export default async function LandingPage() {
             </p>
             <div className="mt-7 flex flex-wrap items-center gap-3 animate-fade-up [animation-delay:240ms]">
               {loggedIn ? (
-                <Link href="/dashboard" className="btn-lg">
+                <Link href="/dashboard" className="btn-navy-lg">
                   Go to dashboard <ArrowRightIcon />
                 </Link>
               ) : (
                 <>
-                  <Link href="/register" className="btn-lg">
+                  <Link href="/register" className="btn-navy-lg">
                     Get started free <ArrowRightIcon />
                   </Link>
                   <Link href="/login" className="btn-ghost-lg">Sign in</Link>
                 </>
               )}
             </div>
+            <a
+              href="/billablebit-extension.zip"
+              download
+              className="mt-4 inline-flex items-center gap-2 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 pl-2 pr-3.5 py-1.5 text-sm font-medium text-slate-700 dark:text-slate-200 shadow-sm hover:border-orange-300 dark:hover:border-orange-500/50 hover:-translate-y-0.5 transition animate-fade-up [animation-delay:280ms]"
+            >
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--brand-from)]">
+                <svg viewBox="0 0 24 24" fill="none" className="h-3.5 w-3.5">
+                  <rect x="10.4" y="2" width="3.2" height="2.6" rx="0.8" fill="white" />
+                  <circle cx="12" cy="13.6" r="8" stroke="white" strokeWidth="2.5" />
+                </svg>
+              </span>
+              Download the Chrome extension
+            </a>
             <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 animate-fade-up [animation-delay:320ms]">
               {trustRow.map((t) => (
                 <span key={t.label} className="inline-flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
-                  <t.icon className="h-4 w-4 text-violet-500 dark:text-violet-400" />
+                  <t.icon className="h-4 w-4 text-orange-500 dark:text-orange-400" />
                   {t.label}
                 </span>
               ))}
@@ -163,7 +176,7 @@ export default async function LandingPage() {
 
           {/* Product preview mock — browser frame with sidebar + stats + chart */}
           <div className="mt-12 animate-fade-up [animation-delay:400ms]">
-            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-[0_32px_70px_-24px_rgba(139,92,246,0.3)] overflow-hidden transition duration-300 hover:shadow-[0_40px_80px_-24px_rgba(139,92,246,0.4)]">
+            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-[0_32px_70px_-24px_rgba(255,138,61,0.3)] overflow-hidden transition duration-300 hover:shadow-[0_40px_80px_-24px_rgba(255,138,61,0.4)]">
               <div className="flex items-center gap-3 border-b border-slate-100 dark:border-slate-800 px-4 py-2.5 bg-slate-50/60 dark:bg-slate-900/60">
                 <div className="flex items-center gap-1.5">
                   <span className="h-2.5 w-2.5 rounded-full bg-slate-300 dark:bg-slate-700" />
@@ -171,7 +184,7 @@ export default async function LandingPage() {
                   <span className="h-2.5 w-2.5 rounded-full bg-slate-300 dark:bg-slate-700" />
                 </div>
                 <div className="flex-1 max-w-xs mx-auto rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-1 text-xs text-slate-400 dark:text-slate-500 text-center hidden sm:block">
-                  timesheet.app/dashboard
+                  billablebit.com/dashboard
                 </div>
               </div>
 
@@ -188,7 +201,7 @@ export default async function LandingPage() {
                       key={l.label}
                       className={`rounded-lg px-3 py-1.5 text-xs font-medium ${
                         l.active
-                          ? "bg-violet-50 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300"
+                          ? "bg-orange-50 text-orange-700 dark:bg-orange-500/15 dark:text-orange-300"
                           : "text-slate-400 dark:text-slate-500"
                       }`}
                     >
@@ -271,7 +284,7 @@ export default async function LandingPage() {
                     <div
                       key={i}
                       className="h-5 rounded dark:brightness-110"
-                      style={{ backgroundColor: [2, 4, 7, 9, 12].includes(i) ? "rgba(139,92,246,0.75)" : "#eef2ff" }}
+                      style={{ backgroundColor: [2, 4, 7, 9, 12].includes(i) ? "rgba(255,138,61,0.75)" : "#eef2ff" }}
                     />
                   ))}
                 </div>
@@ -296,14 +309,14 @@ export default async function LandingPage() {
         <section className="mx-auto max-w-4xl px-4 py-10">
           <div className="text-center max-w-xl mx-auto">
             <span className="eyebrow">Why switch</span>
-            <h2 className="mt-3 text-3xl sm:text-4xl font-semibold text-slate-900 dark:text-slate-50">Spreadsheets vs. Timesheet</h2>
+            <h2 className="mt-3 text-3xl sm:text-4xl font-semibold text-slate-900 dark:text-slate-50">Spreadsheets vs. BillableBit</h2>
           </div>
 
           <div className="mt-10 card overflow-hidden p-0">
             <div className="grid grid-cols-[1fr_auto_auto] sm:grid-cols-[1fr_8rem_8rem] items-center px-5 py-3 bg-slate-50 dark:bg-slate-800/60 text-sm font-medium text-slate-500 dark:text-slate-400">
               <span>&nbsp;</span>
               <span className="text-center">Spreadsheet</span>
-              <span className="text-center text-violet-700 dark:text-violet-300">Timesheet</span>
+              <span className="text-center text-orange-700 dark:text-orange-300">BillableBit</span>
             </div>
             {comparison.map((row, i) => (
               <div
@@ -322,7 +335,7 @@ export default async function LandingPage() {
                 </span>
                 <span className="flex justify-center">
                   {row.app ? (
-                    <CheckIcon className="h-4 w-4 text-violet-600 dark:text-violet-400" />
+                    <CheckIcon className="h-4 w-4 text-orange-600 dark:text-orange-400" />
                   ) : (
                     <XIcon className="h-4 w-4 text-slate-300 dark:text-slate-700" />
                   )}
@@ -337,7 +350,7 @@ export default async function LandingPage() {
       <section id="how-it-works" className="bg-slate-900 dark:bg-slate-900/60 dark:border-y dark:border-slate-800 scroll-mt-16">
         <div className="mx-auto max-w-6xl px-4 py-16">
           <div className="text-center max-w-xl mx-auto">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-semibold text-violet-300">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-semibold text-orange-300">
               How it works
             </span>
             <h2 className="mt-4 text-3xl sm:text-4xl font-semibold text-white">From zero to a tracked week</h2>
@@ -372,7 +385,7 @@ export default async function LandingPage() {
           </div>
 
           <div className="mt-10 max-w-sm mx-auto card text-center py-8">
-            <p className="text-sm font-medium text-violet-600 dark:text-violet-400">Workspace</p>
+            <p className="text-sm font-medium text-orange-600 dark:text-orange-400">Workspace</p>
             <p className="mt-2 text-4xl font-semibold text-slate-900 dark:text-slate-50">Free</p>
             <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Unlimited people, unlimited projects</p>
             <ul className="mt-6 space-y-2.5 text-left">
@@ -383,7 +396,7 @@ export default async function LandingPage() {
                 </li>
               ))}
             </ul>
-            <Link href={user ? "/dashboard" : "/register"} className="btn w-full mt-7">
+            <Link href={user ? "/dashboard" : "/register"} className="btn-navy w-full mt-7">
               {user ? "Go to dashboard" : "Get started free"}
             </Link>
           </div>
@@ -420,14 +433,14 @@ export default async function LandingPage() {
               <span className="eyebrow">Blog</span>
               <h2 className="mt-3 text-3xl sm:text-4xl font-semibold text-slate-900 dark:text-slate-50">From the blog</h2>
             </div>
-            <Link href="/blog" className="hidden sm:inline-flex items-center gap-1.5 text-sm font-medium text-violet-600 dark:text-violet-400 hover:text-violet-700 dark:hover:text-violet-300 shrink-0">
+            <Link href="/blog" className="hidden sm:inline-flex items-center gap-1.5 text-sm font-medium text-orange-600 dark:text-orange-400 hover:text-orange-700 dark:hover:text-orange-300 shrink-0">
               View all posts <ArrowRightIcon className="h-4 w-4" />
             </Link>
           </div>
           <div className="mt-8 grid sm:grid-cols-3 gap-4">
             {posts.slice(0, 3).map((p) => (
               <Link key={p.slug} href={`/blog/${p.slug}`} className="card card-hover block">
-                <p className="text-xs font-medium text-violet-600 dark:text-violet-400">{p.date}</p>
+                <p className="text-xs font-medium text-orange-600 dark:text-orange-400">{p.date}</p>
                 <h3 className="mt-2 font-medium text-slate-900 dark:text-slate-100">{p.title}</h3>
                 <p className="mt-2 text-sm text-slate-600 dark:text-slate-400 line-clamp-3">{p.excerpt}</p>
                 <span className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-slate-900 dark:text-slate-100">
@@ -443,20 +456,20 @@ export default async function LandingPage() {
       <Reveal>
         <section className="mx-auto max-w-6xl px-4 pb-16">
           <div
-            className="relative overflow-hidden rounded-3xl text-center py-14 px-6 text-white shadow-[0_24px_60px_-20px_rgba(139,92,246,0.45)]"
-            style={{ backgroundImage: "linear-gradient(135deg, var(--brand-from), var(--brand-to))" }}
+            className="relative overflow-hidden rounded-3xl text-center py-14 px-6 text-white shadow-[0_24px_60px_-20px_rgba(22,48,92,0.5)]"
+            style={{ backgroundColor: "var(--brand-navy)" }}
           >
             <div className="absolute -top-10 -right-10 h-40 w-40 rounded-full bg-white/10 blur-2xl" />
             <div className="absolute -bottom-10 -left-10 h-40 w-40 rounded-full bg-white/10 blur-2xl" />
             <h2 className="text-3xl sm:text-4xl font-semibold relative">Ready to track your first hour?</h2>
-            <p className="mt-2 text-violet-100 relative">Create the first account for your workspace in under a minute.</p>
+            <p className="mt-2 text-blue-100 relative">Create the first account for your workspace in under a minute.</p>
             <div className="mt-7 relative">
               {loggedIn ? (
-                <Link href="/dashboard" className="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3 text-base font-medium text-violet-700 shadow-sm transition hover:bg-violet-50 hover:-translate-y-0.5">
+                <Link href="/dashboard" className="btn-lg">
                   Go to dashboard <ArrowRightIcon />
                 </Link>
               ) : (
-                <Link href="/register" className="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3 text-base font-medium text-violet-700 shadow-sm transition hover:bg-violet-50 hover:-translate-y-0.5">
+                <Link href="/register" className="btn-lg">
                   Get started free <ArrowRightIcon />
                 </Link>
               )}

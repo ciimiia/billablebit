@@ -70,7 +70,7 @@ export default async function MonthlyTargetsReportPage({
               name="approvedOnly"
               value="true"
               defaultChecked={approvedOnly}
-              className="h-4 w-4 rounded border-slate-300 dark:border-slate-600 dark:bg-slate-800 text-violet-600 focus:ring-violet-500/40"
+              className="h-4 w-4 rounded border-slate-300 dark:border-slate-600 dark:bg-slate-800 text-orange-600 focus:ring-orange-500/40"
             />
             Approved weeks only
           </label>
@@ -80,7 +80,7 @@ export default async function MonthlyTargetsReportPage({
               name="outOfRangeOnly"
               value="true"
               defaultChecked={outOfRangeOnly}
-              className="h-4 w-4 rounded border-slate-300 dark:border-slate-600 dark:bg-slate-800 text-violet-600 focus:ring-violet-500/40"
+              className="h-4 w-4 rounded border-slate-300 dark:border-slate-600 dark:bg-slate-800 text-orange-600 focus:ring-orange-500/40"
             />
             Show only out of range
           </label>

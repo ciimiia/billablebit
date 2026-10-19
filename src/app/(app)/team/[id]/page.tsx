@@ -41,7 +41,7 @@ export default async function TeamMemberPage({ params }: { params: Promise<{ id:
 
   return (
     <div className="space-y-6">
-      <Link href="/team" className="text-sm text-violet-600 dark:text-violet-400 hover:underline">← Back to team</Link>
+      <Link href="/team" className="text-sm text-orange-600 dark:text-orange-400 hover:underline">← Back to team</Link>
 
       <div className="card">
         <div className="flex items-center gap-4">

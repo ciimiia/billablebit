@@ -4,6 +4,7 @@ import { getOffsetMinutes, startOfDay, startOfWeek, addDays, ymd, hhmm, dur, for
 import Timer from "@/components/Timer";
 import TagCheckboxes from "@/components/TagCheckboxes";
 import EditEntryModal from "@/components/EditEntryModal";
+import SplitClockOutModal from "@/components/SplitClockOutModal";
 import ProjectTaskSelect from "@/components/ProjectTaskSelect";
 import { clockInAction, clockOutAction, deleteEntryAction } from "./actions";
 import { computeMonthlyReport } from "@/lib/monthlyReport";
@@ -82,11 +83,14 @@ export default async function DashboardPage() {
                 <Timer startMs={runningEntry.start.getTime()} />
               </div>
             </div>
-            <form action={clockOutAction.bind(null, runningEntry.id)}>
-              <button type="submit" className="btn bg-red-600 hover:bg-red-700">
-                Clock out
-              </button>
-            </form>
+            <div className="flex items-center gap-2">
+              <SplitClockOutModal entryId={runningEntry.id} startMs={runningEntry.start.getTime()} projects={projects} />
+              <form action={clockOutAction.bind(null, runningEntry.id)}>
+                <button type="submit" className="btn bg-red-600 hover:bg-red-700">
+                  Clock out
+                </button>
+              </form>
+            </div>
           </div>
         ) : (
           <form action={clockInAction} className="space-y-3">

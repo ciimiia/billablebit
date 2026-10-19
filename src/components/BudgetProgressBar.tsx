@@ -10,7 +10,7 @@ export default function BudgetProgressBar({
   budgetLabel: string;
 }) {
   const clamped = Math.min(100, Math.max(0, pct));
-  const barColor = pct >= 100 ? "bg-red-500" : pct >= 80 ? "bg-amber-500" : "bg-violet-500";
+  const barColor = pct >= 100 ? "bg-red-500" : pct >= 80 ? "bg-orange-500" : "bg-orange-500";
 
   return (
     <div>

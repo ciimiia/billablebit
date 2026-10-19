@@ -1,0 +1,60 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>BillableBit</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div id="connect-screen" class="screen" hidden>
+    <div class="brand">
+      <img src="icons/icon48.png" alt="" width="28" height="28" />
+      <span>Billable<b>Bit</b></span>
+    </div>
+    <p class="hint">Paste an API token from <b>Settings → API tokens</b> in the web app to connect.</p>
+    <input id="token-input" type="text" placeholder="bb_..." autocomplete="off" />
+    <button id="connect-btn" class="btn-navy">Connect</button>
+    <p id="connect-error" class="error"></p>
+  </div>
+
+  <div id="main-screen" class="screen" hidden>
+    <div class="header">
+      <div class="brand">
+        <img src="icons/icon48.png" alt="" width="24" height="24" />
+        <span>Billable<b>Bit</b></span>
+      </div>
+      <button id="disconnect-btn" class="link">Disconnect</button>
+    </div>
+
+    <div id="idle-view" hidden>
+      <label class="label">Project</label>
+      <select id="project-select"></select>
+
+      <div id="task-wrap" hidden>
+        <label class="label">Task</label>
+        <select id="task-select"></select>
+      </div>
+
+      <label class="label">Note</label>
+      <input id="note-input" type="text" placeholder="What are you working on?" />
+
+      <label class="checkbox-row">
+        <input type="checkbox" id="billable-checkbox" checked />
+        Billable
+      </label>
+
+      <button id="start-btn" class="btn-primary">Start timer</button>
+    </div>
+
+    <div id="running-view" hidden>
+      <p id="running-label" class="running-label"></p>
+      <div id="elapsed" class="elapsed">00:00:00</div>
+      <button id="stop-btn" class="btn-danger">Stop timer</button>
+    </div>
+
+    <p id="main-error" class="error"></p>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -48,7 +48,7 @@ export default function RequestTimeOffForm({ types }: { types: { id: string; nam
             type="checkbox"
             name="startHalfDay"
             value="true"
-            className="h-4 w-4 rounded border-slate-300 dark:border-slate-600 dark:bg-slate-800 text-violet-600 focus:ring-violet-500/40"
+            className="h-4 w-4 rounded border-slate-300 dark:border-slate-600 dark:bg-slate-800 text-orange-600 focus:ring-orange-500/40"
           />
           Half day on start date
         </label>
@@ -57,7 +57,7 @@ export default function RequestTimeOffForm({ types }: { types: { id: string; nam
             type="checkbox"
             name="endHalfDay"
             value="true"
-            className="h-4 w-4 rounded border-slate-300 dark:border-slate-600 dark:bg-slate-800 text-violet-600 focus:ring-violet-500/40"
+            className="h-4 w-4 rounded border-slate-300 dark:border-slate-600 dark:bg-slate-800 text-orange-600 focus:ring-orange-500/40"
           />
           Half day on end date
         </label>

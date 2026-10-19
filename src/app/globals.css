@@ -3,8 +3,10 @@
 @tailwind utilities;
 
 :root {
-  --brand-from: #8b5cf6;
-  --brand-to: #06b6d4;
+  --brand-from: #ff7a30;
+  --brand-to: #ff7a30;
+  --brand-dark: #ff7a30;
+  --brand-navy: #16305c;
 }
 
 body {
@@ -51,37 +53,71 @@ body {
 }
 
 .bg-grid {
-  background-image: linear-gradient(to right, rgba(139,92,246,0.08) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(139,92,246,0.08) 1px, transparent 1px);
+  background-image: linear-gradient(to right, rgba(255,138,61,0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255,138,61,0.08) 1px, transparent 1px);
   background-size: 40px 40px;
   -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, black 40%, transparent 85%);
   mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, black 40%, transparent 85%);
 }
 .dark .bg-grid {
-  background-image: linear-gradient(to right, rgba(139,92,246,0.14) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(139,92,246,0.14) 1px, transparent 1px);
+  background-image: linear-gradient(to right, rgba(255,138,61,0.14) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255,138,61,0.14) 1px, transparent 1px);
 }
 
 @layer components {
   .card {
-    @apply bg-white rounded-2xl shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_-12px_rgba(15,23,42,0.08)] border border-slate-200/80 p-5;
-    @apply dark:bg-slate-900 dark:border-slate-800 dark:shadow-[0_1px_2px_rgba(0,0,0,0.2),0_8px_24px_-12px_rgba(0,0,0,0.5)];
+    @apply rounded-2xl p-5;
+    background: rgba(255, 255, 255, 0.6);
+    backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.7);
+    box-shadow: 0 1px 1px rgba(255, 255, 255, 0.8) inset, 0 8px 28px -14px rgba(255, 122, 48, 0.35);
+  }
+  .dark .card {
+    background: rgba(15, 23, 42, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 8px 28px -14px rgba(0, 0, 0, 0.6);
   }
 
   .card-hover {
-    @apply transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_1px_2px_rgba(15,23,42,0.04),0_16px_32px_-12px_rgba(139,92,246,0.22)] hover:border-violet-300;
-    @apply dark:hover:border-violet-500/50 dark:hover:shadow-[0_1px_2px_rgba(0,0,0,0.3),0_16px_32px_-12px_rgba(139,92,246,0.35)];
+    @apply transition duration-200 hover:-translate-y-0.5;
+  }
+  .card-hover:hover {
+    box-shadow: 0 1px 1px rgba(255, 255, 255, 0.8) inset, 0 20px 40px -16px rgba(255, 122, 48, 0.4);
+    border-color: rgba(255, 122, 48, 0.4);
+  }
+  .dark .card-hover:hover {
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08) inset, 0 20px 40px -16px rgba(255, 122, 48, 0.45);
+    border-color: rgba(255, 122, 48, 0.4);
   }
 
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium text-white shadow-sm transition duration-150;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium text-white transition duration-150;
     background-image: linear-gradient(135deg, var(--brand-from), var(--brand-to));
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.4) inset, 0 10px 24px -8px rgba(255, 122, 48, 0.55);
   }
   .btn:hover {
-    @apply shadow-md brightness-110 -translate-y-0.5;
+    @apply brightness-110 -translate-y-0.5;
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.4) inset, 0 14px 30px -8px rgba(255, 122, 48, 0.65);
   }
   .btn:active {
     @apply brightness-95;
+  }
+
+  .btn-navy {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium text-white transition duration-150;
+    background-color: var(--brand-navy);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.2) inset, 0 10px 24px -8px rgba(22, 48, 92, 0.6);
+  }
+  .btn-navy:hover {
+    @apply brightness-125 -translate-y-0.5;
+  }
+  .btn-navy:active {
+    @apply brightness-95;
+  }
+
+  .btn-navy-lg {
+    @apply btn-navy px-6 py-3 text-base;
   }
   .btn:disabled {
     @apply opacity-50 cursor-not-allowed shadow-none;
@@ -92,8 +128,22 @@ body {
   }
 
   .btn-ghost {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-medium text-slate-700 border border-slate-200 shadow-sm transition duration-150 hover:bg-slate-50 hover:border-slate-300 disabled:opacity-50 disabled:cursor-not-allowed;
-    @apply dark:bg-slate-900 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-800 dark:hover:border-slate-600;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium text-slate-700 transition duration-150 disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply dark:text-slate-200;
+    background: rgba(255, 255, 255, 0.5);
+    backdrop-filter: blur(16px) saturate(180%);
+    -webkit-backdrop-filter: blur(16px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.7);
+  }
+  .btn-ghost:hover {
+    background: rgba(255, 255, 255, 0.75);
+  }
+  .dark .btn-ghost {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .dark .btn-ghost:hover {
+    background: rgba(255, 255, 255, 0.12);
   }
 
   .btn-ghost-lg {
@@ -106,8 +156,8 @@ body {
   }
 
   .inp {
-    @apply w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 shadow-sm transition focus:outline-none focus:ring-2 focus:ring-violet-500/40 focus:border-violet-400;
-    @apply dark:bg-slate-900 dark:border-slate-700 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:ring-violet-400/30 dark:focus:border-violet-500;
+    @apply w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 shadow-sm transition focus:outline-none focus:ring-2 focus:ring-orange-500/40 focus:border-orange-400;
+    @apply dark:bg-slate-900 dark:border-slate-700 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:ring-orange-400/30 dark:focus:border-orange-500;
   }
 
   .label {
@@ -116,8 +166,8 @@ body {
   }
 
   .eyebrow {
-    @apply inline-flex items-center gap-1.5 rounded-full border border-violet-200 bg-violet-50 px-3 py-1 text-xs font-semibold text-violet-700;
-    @apply dark:border-violet-500/30 dark:bg-violet-500/10 dark:text-violet-300;
+    @apply inline-flex items-center gap-1.5 rounded-full border border-orange-200 bg-orange-50 px-3 py-1 text-xs font-semibold text-orange-700;
+    @apply dark:border-orange-500/30 dark:bg-orange-500/10 dark:text-orange-300;
   }
 
   .brand-text {
@@ -126,12 +176,17 @@ body {
   }
 
   .icon-tile {
-    @apply flex h-10 w-10 items-center justify-center rounded-xl text-white shadow-sm;
+    @apply flex h-10 w-10 items-center justify-center rounded-xl text-white;
     background-image: linear-gradient(135deg, var(--brand-from), var(--brand-to));
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.4) inset, 0 8px 20px -8px rgba(255, 122, 48, 0.55);
   }
 
   .icon-tile-dark {
-    @apply flex h-10 w-10 items-center justify-center rounded-xl text-violet-300 bg-white/10 border border-white/10;
+    @apply flex h-10 w-10 items-center justify-center rounded-xl text-orange-300;
+    background: rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
   }
 
   .faq-item {

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Logo from "@/components/Logo";
+import BrandWordmark from "@/components/BrandWordmark";
 
 const columns = [
   {
@@ -31,7 +32,7 @@ export default function SiteFooter() {
           <div className="max-w-xs">
             <Link href="/" className="flex items-center gap-2">
               <Logo className="h-7 w-7" />
-              <span className="font-semibold text-slate-900 dark:text-slate-100">Timesheet</span>
+              <BrandWordmark />
             </Link>
             <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">
               Simple, accurate time tracking for small teams — no spreadsheets required.
@@ -57,7 +58,7 @@ export default function SiteFooter() {
         </div>
 
         <div className="mt-10 pt-6 border-t border-slate-100 dark:border-slate-800 text-sm text-slate-400 dark:text-slate-500">
-          © {new Date().getFullYear()} Timesheet. All rights reserved.
+          © {new Date().getFullYear()} BillableBit. All rights reserved.
         </div>
       </div>
     </footer>

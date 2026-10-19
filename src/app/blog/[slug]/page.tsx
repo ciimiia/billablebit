@@ -19,7 +19,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
       <SiteHeader loggedIn={Boolean(user)} />
 
       <article className="mx-auto max-w-2xl px-4 py-12 flex-1 w-full">
-        <Link href="/blog" className="inline-flex items-center gap-1.5 text-sm font-medium text-violet-600 dark:text-violet-400 hover:text-violet-700 dark:hover:text-violet-300">
+        <Link href="/blog" className="inline-flex items-center gap-1.5 text-sm font-medium text-orange-600 dark:text-orange-400 hover:text-orange-700 dark:hover:text-orange-300">
           ← Back to blog
         </Link>
 

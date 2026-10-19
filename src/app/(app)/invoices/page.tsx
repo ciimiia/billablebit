@@ -60,7 +60,7 @@ export default async function InvoicesPage() {
                 return (
                   <tr key={inv.id} className="border-t border-slate-100 dark:border-slate-800">
                     <td className="py-2 pr-3">
-                      <Link href={`/invoices/${inv.id}`} className="text-violet-600 dark:text-violet-400 hover:underline">
+                      <Link href={`/invoices/${inv.id}`} className="text-orange-600 dark:text-orange-400 hover:underline">
                         {formatInvoiceNumber(inv.number)}
                       </Link>
                     </td>

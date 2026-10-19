@@ -67,7 +67,7 @@ export default function LoginForm() {
 
       <p className="text-center text-sm text-slate-500 dark:text-slate-400 pt-1">
         Don&apos;t have an account?{" "}
-        <Link href="/register" className="text-violet-600 dark:text-violet-400 hover:underline font-medium">Sign up</Link>
+        <Link href="/register" className="text-orange-600 dark:text-orange-400 hover:underline font-medium">Sign up</Link>
       </p>
     </form>
   );

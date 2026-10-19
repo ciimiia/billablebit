@@ -1,6 +1,6 @@
 import "server-only";
 
-const FROM_EMAIL = process.env.EMAIL_FROM || "Timesheet <onboarding@resend.dev>";
+const FROM_EMAIL = process.env.EMAIL_FROM || "BillableBit <onboarding@resend.dev>";
 
 /** True when RESEND_API_KEY is configured; the app works fully without it, sendEmail just no-ops. */
 export const emailEnabled = Boolean(process.env.RESEND_API_KEY);

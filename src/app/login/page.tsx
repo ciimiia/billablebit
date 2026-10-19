@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
 import Logo from "@/components/Logo";
+import BrandWordmark from "@/components/BrandWordmark";
 import LoginForm from "./LoginForm";
 
 export const dynamic = "force-dynamic";
@@ -17,11 +18,11 @@ export default async function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-[radial-gradient(60%_50%_at_50%_0%,rgba(139,92,246,0.08),transparent)] dark:bg-[radial-gradient(60%_50%_at_50%_0%,rgba(139,92,246,0.15),transparent)] bg-slate-50 dark:bg-slate-950">
+    <div className="min-h-screen flex items-center justify-center p-4 bg-[radial-gradient(60%_50%_at_50%_0%,rgba(255,138,61,0.08),transparent)] dark:bg-[radial-gradient(60%_50%_at_50%_0%,rgba(255,138,61,0.15),transparent)] bg-slate-50 dark:bg-slate-950">
       <div className="w-full max-w-sm">
         <Link href="/" className="flex items-center justify-center gap-2 mb-6">
           <Logo />
-          <span className="font-semibold text-slate-900 dark:text-slate-100">Timesheet</span>
+          <BrandWordmark />
         </Link>
         <LoginForm />
       </div>

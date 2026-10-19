@@ -73,6 +73,86 @@ export async function clockOutAction(entryId: string) {
   revalidatePath("/timesheet");
 }
 
+export type SplitPart = { projectId: string | null; taskId: string | null; note: string; billable: boolean; minutes: number };
+
+/** Stops a running entry and splits its duration across multiple project/task allocations instead of a single entry. */
+export async function splitClockOutAction(entryId: string, endIso: string, parts: SplitPart[]): Promise<{ error?: string }> {
+  const user = await requireUser();
+  const offsetMin = await getOffsetMinutes();
+
+  const entry = await prisma.timeEntry.findUnique({ where: { id: entryId } });
+  if (!entry || entry.userId !== user.id) return { error: "Not found." };
+  if (entry.end) return { error: "Already stopped." };
+
+  const end = new Date(endIso);
+  if (Number.isNaN(end.getTime()) || end <= entry.start) return { error: "Invalid end time." };
+
+  if (await isWeekLocked(entry.userId, entry.start, offsetMin)) {
+    return { error: "This week has been approved and is locked. Ask an admin to reopen it." };
+  }
+
+  const cleaned = parts.filter((p) => p.minutes > 0);
+  if (cleaned.length === 0) return { error: "Add at least one split with time allocated." };
+
+  const totalMinutes = Math.round((end.getTime() - entry.start.getTime()) / 60000);
+  const allocated = cleaned.reduce((sum, p) => sum + p.minutes, 0);
+  if (Math.abs(allocated - totalMinutes) > 1) {
+    return { error: `Split minutes (${allocated}) must add up to the tracked time (${totalMinutes}).` };
+  }
+
+  const resolvedParts: { projectId: string | null; taskId: string | null; note: string; billable: boolean; minutes: number }[] = [];
+  for (const p of cleaned) {
+    const resolved = await resolveProjectAndTask(p.projectId, p.taskId, user.organizationId);
+    if (resolved.error) return { error: resolved.error };
+    resolvedParts.push({ ...p, projectId: resolved.projectId, taskId: resolved.taskId });
+  }
+
+  let cursor = entry.start;
+  const ranges = resolvedParts.map((part, i) => {
+    const isLast = i === resolvedParts.length - 1;
+    const segStart = cursor;
+    const segEnd = isLast ? end : new Date(cursor.getTime() + part.minutes * 60000);
+    cursor = segEnd;
+    return { start: segStart, end: segEnd, part };
+  });
+
+  const [first, ...rest] = ranges;
+  await prisma.$transaction([
+    prisma.timeEntry.update({
+      where: { id: entry.id },
+      data: {
+        start: first.start,
+        end: first.end,
+        projectId: first.part.projectId,
+        taskId: first.part.taskId,
+        note: first.part.note,
+        billable: first.part.billable,
+      },
+    }),
+    ...rest.map((r) =>
+      prisma.timeEntry.create({
+        data: {
+          userId: entry.userId,
+          organizationId: entry.organizationId,
+          projectId: r.part.projectId,
+          taskId: r.part.taskId,
+          note: r.part.note,
+          billable: r.part.billable,
+          start: r.start,
+          end: r.end,
+        },
+      })
+    ),
+  ]);
+
+  const touchedProjectIds = new Set(ranges.map((r) => r.part.projectId).filter((id): id is string => Boolean(id)));
+  for (const projectId of touchedProjectIds) await checkBudgetAlerts(projectId);
+
+  revalidatePath("/dashboard");
+  revalidatePath("/timesheet");
+  return {};
+}
+
 export async function deleteEntryAction(entryId: string) {
   const user = await requireUser();
   const offsetMin = await getOffsetMinutes();

@@ -37,7 +37,7 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
 
   return (
     <div className="space-y-6">
-      <Link href="/invoices" className="text-sm text-violet-600 dark:text-violet-400 hover:underline">← Back to invoices</Link>
+      <Link href="/invoices" className="text-sm text-orange-600 dark:text-orange-400 hover:underline">← Back to invoices</Link>
 
       <div className="card">
         <div className="flex items-start justify-between gap-3 flex-wrap">

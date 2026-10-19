@@ -22,7 +22,7 @@ export default async function BlogIndexPage() {
         <div className="mt-8 space-y-3">
           {posts.map((p) => (
             <Link key={p.slug} href={`/blog/${p.slug}`} className="card card-hover block">
-              <p className="text-xs font-medium text-violet-600 dark:text-violet-400">{p.date} · {p.author}</p>
+              <p className="text-xs font-medium text-orange-600 dark:text-orange-400">{p.date} · {p.author}</p>
               <h2 className="mt-2 text-lg font-medium text-slate-900 dark:text-slate-100">{p.title}</h2>
               <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">{p.excerpt}</p>
               <span className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-slate-900 dark:text-slate-100">

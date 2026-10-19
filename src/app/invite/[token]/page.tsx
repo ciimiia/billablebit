@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
 import { logoutAction } from "@/actions/auth";
 import Logo from "@/components/Logo";
+import BrandWordmark from "@/components/BrandWordmark";
 import { XIcon } from "@/components/icons";
 import AcceptInviteForm from "./AcceptInviteForm";
 
@@ -10,11 +11,11 @@ export const dynamic = "force-dynamic";
 
 function AuthShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-[radial-gradient(60%_50%_at_50%_0%,rgba(139,92,246,0.08),transparent)] dark:bg-[radial-gradient(60%_50%_at_50%_0%,rgba(139,92,246,0.15),transparent)] bg-slate-50 dark:bg-slate-950">
+    <div className="min-h-screen flex items-center justify-center p-4 bg-[radial-gradient(60%_50%_at_50%_0%,rgba(255,138,61,0.08),transparent)] dark:bg-[radial-gradient(60%_50%_at_50%_0%,rgba(255,138,61,0.15),transparent)] bg-slate-50 dark:bg-slate-950">
       <div className="w-full max-w-sm">
         <Link href="/" className="flex items-center justify-center gap-2 mb-6">
           <Logo />
-          <span className="font-semibold text-slate-900 dark:text-slate-100">Timesheet</span>
+          <BrandWordmark />
         </Link>
         {children}
       </div>

@@ -73,7 +73,7 @@ export default function ProjectTaskSelect({
             setBillable(e.target.checked);
             setBillableTouched(true);
           }}
-          className="h-4 w-4 rounded border-slate-300 dark:border-slate-600 dark:bg-slate-800 text-violet-600 focus:ring-violet-500/40"
+          className="h-4 w-4 rounded border-slate-300 dark:border-slate-600 dark:bg-slate-800 text-orange-600 focus:ring-orange-500/40"
         />
         Billable
       </label>

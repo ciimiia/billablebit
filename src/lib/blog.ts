@@ -14,7 +14,7 @@ export const posts: BlogPost[] = [
     excerpt:
       "Spreadsheets work until they don't — missed entries, broken formulas, and no single source of truth. Here's what usually breaks first.",
     date: "2026-09-02",
-    author: "Timesheet Team",
+    author: "BillableBit Team",
     content: [
       "Spreadsheets are the default starting point for almost every team tracking hours. They're free, flexible, and everyone already knows how to use them. For a team of two or three people, that's usually enough.",
       "The cracks start showing once a team grows past a handful of people. Someone forgets to fill in Friday. Someone else copies last week's tab and forgets to clear the formulas. A manager asks 'how many hours did we bill client X last month' and the honest answer is 'give me twenty minutes.'",
@@ -28,7 +28,7 @@ export const posts: BlogPost[] = [
     excerpt:
       "Clocking in and out sounds simple, but a few small habits make the difference between a timesheet you trust and one you have to double-check.",
     date: "2026-09-18",
-    author: "Timesheet Team",
+    author: "BillableBit Team",
     content: [
       "Clock in when you actually start, not fifteen minutes before. It's tempting to start the timer at the top of the hour out of habit, but that's exactly how totals drift away from reality over a month.",
       "Attach a note and a project every time, even for small tasks. A one-line note — 'bug triage', 'client call' — is what makes a weekly report useful instead of just a number.",
@@ -42,7 +42,7 @@ export const posts: BlogPost[] = [
     excerpt:
       "A report full of numbers isn't the same as a report that tells you something. Here's what's worth filtering for.",
     date: "2026-10-05",
-    author: "Timesheet Team",
+    author: "BillableBit Team",
     content: [
       "The most common mistake when reading a timesheet report is treating total hours as the only number that matters. Total hours tells you how busy someone was, not whether that time went where it should have.",
       "Filtering by project before filtering by employee usually surfaces the more useful question: is this project taking more hours than it's worth, regardless of who logged them.",

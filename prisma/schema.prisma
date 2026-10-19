@@ -73,6 +73,7 @@ model Organization {
   budgetAlerts    BudgetAlert[]
   invoices        Invoice[]
   savedReportFilters SavedReportFilter[]
+  apiTokens       ApiToken[]
 }
 
 model User {
@@ -104,7 +105,23 @@ model User {
   reviewedTimeOffRequests TimeOffRequest[] @relation("TimeOffRequestReviewer")
   employmentTargets       EmploymentTarget[]
   savedReportFilters      SavedReportFilter[]
+  apiTokens               ApiToken[]
 
+  @@index([organizationId])
+}
+
+model ApiToken {
+  id             String       @id @default(cuid())
+  userId         String
+  user           User         @relation(fields: [userId], references: [id])
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  name           String
+  tokenHash      String       @unique
+  createdAt      DateTime     @default(now())
+  lastUsedAt     DateTime?
+
+  @@index([userId])
   @@index([organizationId])
 }
 
