@@ -49,9 +49,16 @@ export async function registerAction(_prev: ActionState, formData: FormData): Pr
   redirect("/dashboard");
 }
 
+/** Only allow redirecting to a same-site path, never an absolute URL (open-redirect guard). */
+function safeNextPath(next: string | null): string {
+  if (!next || !next.startsWith("/") || next.startsWith("//")) return "/dashboard";
+  return next;
+}
+
 export async function loginAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const password = String(formData.get("password") ?? "");
+  const next = safeNextPath(String(formData.get("next") ?? "") || null);
 
   if (!email || !password) {
     return { error: "Email and password are required." };
@@ -68,7 +75,7 @@ export async function loginAction(_prev: ActionState, formData: FormData): Promi
   }
 
   await startSession(user);
-  redirect("/dashboard");
+  redirect(next);
 }
 
 export async function logoutAction() {

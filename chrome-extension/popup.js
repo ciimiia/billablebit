@@ -4,6 +4,9 @@ const connectScreen = document.getElementById("connect-screen");
 const mainScreen = document.getElementById("main-screen");
 const tokenInput = document.getElementById("token-input");
 const connectBtn = document.getElementById("connect-btn");
+const oneClickConnectBtn = document.getElementById("one-click-connect-btn");
+const manualToggleBtn = document.getElementById("manual-toggle-btn");
+const manualConnect = document.getElementById("manual-connect");
 const connectError = document.getElementById("connect-error");
 const disconnectBtn = document.getElementById("disconnect-btn");
 const idleView = document.getElementById("idle-view");
@@ -120,6 +123,16 @@ async function loadStatus() {
     }
   }
 }
+
+oneClickConnectBtn.addEventListener("click", () => {
+  chrome.tabs.create({ url: "https://www.billablebit.com/extension/connect" });
+  window.close();
+});
+
+manualToggleBtn.addEventListener("click", () => {
+  manualConnect.hidden = !manualConnect.hidden;
+  manualToggleBtn.textContent = manualConnect.hidden ? "Paste a token instead" : "Hide";
+});
 
 connectBtn.addEventListener("click", async () => {
   const value = tokenInput.value.trim();

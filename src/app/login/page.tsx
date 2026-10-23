@@ -8,9 +8,17 @@ import LoginForm from "./LoginForm";
 
 export const dynamic = "force-dynamic";
 
-export default async function LoginPage() {
+function safeNextPath(next: string | undefined): string | undefined {
+  if (!next || !next.startsWith("/") || next.startsWith("//")) return undefined;
+  return next;
+}
+
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
+  const { next: nextRaw } = await searchParams;
+  const next = safeNextPath(nextRaw);
+
   const user = await getCurrentUser();
-  if (user) redirect("/dashboard");
+  if (user) redirect(next ?? "/dashboard");
 
   const userCount = await prisma.user.count();
   if (userCount === 0) {
@@ -24,7 +32,7 @@ export default async function LoginPage() {
           <Logo />
           <BrandWordmark />
         </Link>
-        <LoginForm />
+        <LoginForm next={next} />
       </div>
     </div>
   );

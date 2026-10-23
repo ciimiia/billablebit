@@ -51,6 +51,15 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "local" && "apiToken" in changes) refreshBadge();
 });
 
-chrome.runtime.onMessage.addListener((msg) => {
+chrome.runtime.onMessage.addListener((msg, sender) => {
   if (msg && msg.type === "refreshBadge") refreshBadge();
+
+  if (msg && msg.type === "tokenReceived" && msg.token) {
+    chrome.storage.local.set({ apiToken: msg.token }).then(() => {
+      refreshBadge();
+      if (sender.tab && sender.tab.id) {
+        setTimeout(() => chrome.tabs.remove(sender.tab.id).catch(() => {}), 1200);
+      }
+    });
+  }
 });

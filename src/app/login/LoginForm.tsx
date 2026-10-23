@@ -8,11 +8,12 @@ import PasswordField from "@/components/PasswordField";
 
 const initialState: ActionState = {};
 
-export default function LoginForm() {
+export default function LoginForm({ next }: { next?: string }) {
   const [state, formAction, pending] = useActionState(loginAction, initialState);
 
   return (
     <form action={formAction} className="card space-y-4" noValidate>
+      {next && <input type="hidden" name="next" value={next} />}
       <div>
         <h1 className="text-2xl font-semibold text-slate-900 dark:text-slate-50">Welcome back</h1>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Sign in to track your time</p>

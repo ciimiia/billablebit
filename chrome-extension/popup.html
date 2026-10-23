@@ -11,9 +11,14 @@
       <img src="icons/icon48.png" alt="" width="28" height="28" />
       <span>Billable<b>Bit</b></span>
     </div>
-    <p class="hint">Paste an API token from <b>Settings → API tokens</b> in the web app to connect.</p>
-    <input id="token-input" type="text" placeholder="bb_..." autocomplete="off" />
-    <button id="connect-btn" class="btn-navy">Connect</button>
+    <p class="hint">Connect your BillableBit account to start and stop your timer from here.</p>
+    <button id="one-click-connect-btn" class="btn-primary">Connect to BillableBit</button>
+
+    <button id="manual-toggle-btn" type="button" class="link" style="margin-top: 14px;">Paste a token instead</button>
+    <div id="manual-connect" hidden>
+      <input id="token-input" type="text" placeholder="bb_..." autocomplete="off" style="margin-top: 10px;" />
+      <button id="connect-btn" class="btn-navy">Connect</button>
+    </div>
     <p id="connect-error" class="error"></p>
   </div>
 
