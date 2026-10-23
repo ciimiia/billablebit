@@ -38,7 +38,9 @@ function linkClass(active: boolean) {
 export default function Navbar({ user, organizationName }: { user: NavUser; organizationName: string }) {
   const pathname = usePathname();
   const [moreOpen, setMoreOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
   const moreRef = useRef<HTMLDivElement>(null);
+  const profileRef = useRef<HTMLDivElement>(null);
 
   const adminLinks = user.role === "ADMIN" ? ADMIN_LINKS : [];
   const moreActive = adminLinks.some((l) => l.href === pathname);
@@ -46,6 +48,7 @@ export default function Navbar({ user, organizationName }: { user: NavUser; orga
   useEffect(() => {
     function handleClick(e: MouseEvent) {
       if (moreRef.current && !moreRef.current.contains(e.target as Node)) setMoreOpen(false);
+      if (profileRef.current && !profileRef.current.contains(e.target as Node)) setProfileOpen(false);
     }
     document.addEventListener("mousedown", handleClick);
     return () => document.removeEventListener("mousedown", handleClick);
@@ -53,6 +56,7 @@ export default function Navbar({ user, organizationName }: { user: NavUser; orga
 
   useEffect(() => {
     setMoreOpen(false);
+    setProfileOpen(false);
   }, [pathname]);
 
   return (
@@ -110,16 +114,34 @@ export default function Navbar({ user, organizationName }: { user: NavUser; orga
         </div>
         <div className="flex items-center gap-2 shrink-0">
           <ThemeToggle />
-          <Link href="/profile" className="hidden sm:flex shrink-0" aria-label="Your profile">
-            <Avatar name={user.name} avatarUrl={user.avatarUrl} size="md" />
-          </Link>
-          <span className="hidden lg:inline text-sm text-slate-600 dark:text-slate-400 whitespace-nowrap">{user.name}</span>
-          <Link href="/settings" className="btn-ghost px-2.5 py-1.5 text-xs whitespace-nowrap hidden sm:inline-flex">Settings</Link>
-          <form action={logoutAction}>
-            <button type="submit" className="btn-ghost px-2.5 py-1.5 text-xs whitespace-nowrap">
-              Sign out
+          <div className="relative" ref={profileRef}>
+            <button
+              type="button"
+              onClick={() => setProfileOpen((o) => !o)}
+              className="flex items-center gap-2 rounded-full py-1 pl-1 pr-2.5 transition hover:bg-slate-100 dark:hover:bg-slate-800"
+            >
+              <Avatar name={user.name} avatarUrl={user.avatarUrl} size="md" />
+              <span className="hidden lg:inline text-sm font-medium text-slate-700 dark:text-slate-300 whitespace-nowrap">{user.name}</span>
+              <ChevronDownIcon className={`h-3.5 w-3.5 text-slate-400 dark:text-slate-500 transition-transform ${profileOpen ? "rotate-180" : ""}`} />
             </button>
-          </form>
+            {profileOpen && (
+              <div className="absolute right-0 top-full mt-1.5 min-w-[180px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-lg p-1.5 z-30">
+                <p className="px-3 py-1.5 text-xs font-medium text-slate-400 dark:text-slate-500 truncate sm:hidden">{user.name}</p>
+                <Link href="/profile" className="block rounded-lg px-3 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                  Profile
+                </Link>
+                <Link href="/settings" className="block rounded-lg px-3 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                  Settings
+                </Link>
+                <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
+                <form action={logoutAction}>
+                  <button type="submit" className="w-full text-left rounded-lg px-3 py-2 text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition">
+                    Sign out
+                  </button>
+                </form>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
