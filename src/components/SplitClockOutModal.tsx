@@ -104,7 +104,7 @@ export default function SplitClockOutModal({
 
       {open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40" onClick={() => !pending && setOpen(false)}>
-          <div className="card w-full max-w-lg" onClick={(e) => e.stopPropagation()}>
+          <div className="modal-panel w-full max-w-lg" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-1">
               <h2 className="font-medium text-slate-900 dark:text-slate-100">Split tracked time</h2>
               <button type="button" onClick={() => setOpen(false)} className="text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-200">

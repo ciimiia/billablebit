@@ -176,7 +176,7 @@ export default function TimerActivityWatcher() {
 
       {idlePhase === "prompt" && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
-          <div className="card max-w-sm w-full">
+          <div className="modal-panel max-w-sm w-full">
             <h2 className="font-medium mb-2">Welcome back</h2>
             <p className="text-sm text-slate-500 dark:text-slate-400 mb-4">
               You were away for about {idleMinutes} {idleMinutes === 1 ? "minute" : "minutes"}. What should we do with that time?
