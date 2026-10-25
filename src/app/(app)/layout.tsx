@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
-import Navbar from "@/components/Navbar";
+import Sidebar from "@/components/Sidebar";
 import TimerActivityWatcher from "@/components/TimerActivityWatcher";
 import { acknowledgeBudgetAlertAction } from "@/app/(app)/projects/actions";
 
@@ -31,9 +31,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
-      <Navbar user={{ name: user.name, role: user.role, avatarUrl: user.avatarUrl }} organizationName={organization?.name ?? ""} />
+      <Sidebar user={{ name: user.name, role: user.role, avatarUrl: user.avatarUrl }} organizationName={organization?.name ?? ""} />
       <TimerActivityWatcher />
-      <main className="mx-auto max-w-5xl px-4 py-6 space-y-4">
+      <main className="lg:pl-64">
+        <div className="mx-auto max-w-5xl px-4 py-6 space-y-4 lg:px-8 lg:py-8">
         {budgetAlerts.length > 0 && (
           <div className="space-y-2">
             {budgetAlerts.map((a) => (
@@ -54,6 +55,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </div>
         )}
         {children}
+        </div>
       </main>
     </div>
   );
