@@ -1,56 +1,132 @@
-# Timesheet
+# BillableBit
 
-Multi-tenant employee time tracking app — clock in/out, weekly timesheets, projects, team invites, and CSV reports. Each signup creates its own organization; projects, team members, and time entries are all scoped to that organization.
+**Know exactly where every hour went.**
 
-## Stack
+BillableBit is an employee time tracking app for small teams. Each signup creates its own organization, and projects, people and time entries are all scoped to it. Team members track time against projects, admins review and approve it, and everyone can export it.
 
-Next.js 15 (App Router) + TypeScript + React 19, Tailwind CSS, Prisma + PostgreSQL (migrations, not `db push`), custom auth (bcryptjs + jose JWT in an httpOnly cookie), Server Actions.
+Live site: **[billablebit.com](https://billablebit.com)**
 
-## Local setup
+## Screenshots
 
-1. Install dependencies:
-   ```bash
-   npm install
-   ```
-2. Copy `.env.example` to `.env` and fill in:
-   - `DATABASE_URL` — a PostgreSQL connection string (e.g. from [Neon](https://neon.tech) or Vercel Postgres)
-   - `AUTH_SECRET` — a long random string (e.g. `openssl rand -hex 32`)
-3. Apply migrations to your database:
-   ```bash
-   npx prisma migrate deploy
-   ```
-4. Run the dev server:
-   ```bash
-   npm run dev
-   ```
-5. Open [http://localhost:3000](http://localhost:3000) and go to `/register` to create your organization and its first admin account.
+| Dashboard | Weekly timesheet |
+| --- | --- |
+| ![Dashboard](docs/screenshots/dashboard.png) | ![Weekly timesheet](docs/screenshots/timesheet.png) |
 
-## Deploying to Vercel
+| Reports | Chrome extension |
+| --- | --- |
+| ![Reports](docs/screenshots/reports.png) | ![Chrome extension](docs/screenshots/extension.png) |
 
-1. Push this project to a GitHub repository.
-2. In Vercel, import the repository.
-3. Add a Postgres database (Vercel Postgres or Neon) and connect it, or add your own `DATABASE_URL` as an environment variable.
-4. Add the `AUTH_SECRET` environment variable (a long random string).
-5. Deploy — `npm run build` runs `prisma migrate deploy` automatically before building, so pending migrations are applied to the production database on every deploy.
-6. Visit your deployed URL and go to `/register` to create your organization.
+## Features
 
-## Team invites
+- **Weekly timesheets** with per-project totals, plus a calendar view.
+- **One-click clock in/out** with a single running timer per person.
+- **Team and project management**: clients, projects, tasks, tags, and invite links for new teammates (valid for 7 days).
+- **Role-based access**: admins see everything in the organization; employees see only their own hours.
+- **Reports with filters** and export to **CSV, Excel (XLSX) and PDF**, plus a monthly report.
+- **Timezone-correct calculations**: days and weeks are computed in the viewer's local timezone.
+- **Chrome extension** to start and stop the timer from the toolbar, connected with an API token.
+- **Timesheet approvals**: admins approve weeks, which locks them until reopened.
+- **Time off** requests and holidays.
+- **Billing**: bill and cost rates, project budgets with alert emails, and invoices with PDF export.
+- **Kiosk mode**: a shared device unlocked with an organization code, where employees clock in with a personal PIN.
+- **Profile settings**: avatar, job title, working hours and password change.
 
-Admins invite teammates from `/team`: creating an invite generates a link (`/invite/<token>`, valid for 7 days) that the admin copies and sends themselves — no email provider is wired up, so nothing is sent automatically. The invitee opens the link, sets their name and password, and is added to the admin's organization with the chosen role.
+## Tech stack
 
-## Database migrations
+- [Next.js 15](https://nextjs.org/) (App Router, Server Actions), React 19, TypeScript
+- [Tailwind CSS](https://tailwindcss.com/)
+- [PostgreSQL](https://www.postgresql.org/) with [Prisma](https://www.prisma.io/) migrations
+- Custom authentication: `bcryptjs` password hashing and `jose` JWTs in an httpOnly cookie
+- [Resend](https://resend.com/) for email (optional)
+- [Vercel Blob](https://vercel.com/docs/storage/vercel-blob) for avatar uploads (optional)
+- `exceljs` and `@react-pdf/renderer` for XLSX and PDF exports
 
-This project uses `prisma migrate` rather than `prisma db push`. To change the schema:
+## Getting started
+
+### Prerequisites
+
+- Node.js 18.18 or later (Node 20+ recommended) and npm
+- A PostgreSQL database (for example [Neon](https://neon.tech), Vercel Postgres, or a local instance)
+
+### Install
 
 ```bash
-npx prisma migrate dev --name <description>
+npm install
 ```
 
-This updates `prisma/schema.prisma`'s matching migration folder under `prisma/migrations/` — commit that folder. In production, `npm run build` (via `prisma migrate deploy`) applies any migrations that haven't run yet.
+### Configure environment
 
-## Notes
+```bash
+cp .env.example .env
+```
 
-- Week starts on Monday (change `weekStartsOn` in `src/lib/tz.ts` to adjust).
-- All day/week boundaries are computed in the viewer's local timezone via a `tz` cookie synced by `<TzSync>`, since Vercel's servers run in UTC.
-- Only one running timer is allowed per user at a time.
-- Employees can only see and delete their own time entries; admins can see and manage everyone's within their own organization.
+Then edit `.env`:
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `DATABASE_URL` | Yes | PostgreSQL connection string |
+| `AUTH_SECRET` | Yes | Secret for signing session cookies (`openssl rand -hex 32`) |
+| `RESEND_API_KEY` | No | Sends budget alert emails. When unset, emails are logged instead |
+| `EMAIL_FROM` | No | Sender address, on a domain verified in Resend |
+| `BLOB_READ_WRITE_TOKEN` | No | Enables avatar uploads. When unset, avatars fall back to initials |
+
+### Database
+
+Apply the migrations:
+
+```bash
+npx prisma migrate deploy
+```
+
+To change the schema during development, edit `prisma/schema.prisma`, then run `npx prisma migrate dev --name <description>` and commit the new folder under `prisma/migrations/`.
+
+For a throwaway local database without installing Postgres, `node scripts/start-local-db.js` starts an embedded one on port 54329 (user and password `postgres`, data in `.pgdata`).
+
+### Run locally
+
+```bash
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000) and go to `/register` to create your organization and its first admin account.
+
+### Build
+
+```bash
+npm run build
+npm start
+```
+
+`npm run build` runs `prisma generate` and `prisma migrate deploy` before `next build`, so `DATABASE_URL` must be reachable at build time.
+
+## Deployment (Vercel)
+
+1. Import the repository in Vercel.
+2. Add a Postgres database (Vercel Postgres or Neon) or set your own `DATABASE_URL`.
+3. Set `AUTH_SECRET`, and optionally `RESEND_API_KEY`, `EMAIL_FROM` and `BLOB_READ_WRITE_TOKEN`.
+4. Deploy. Pending migrations are applied on every build.
+
+Production runs at [billablebit.com](https://billablebit.com).
+
+## Chrome extension
+
+The extension lives in [`chrome-extension/`](chrome-extension/README.md). To use it, load the folder unpacked at `chrome://extensions`, generate a token under **Settings → API tokens**, and paste it into the extension popup.
+
+## Project structure
+
+```
+src/
+  app/            Next.js routes (app/, api/, kiosk/, blog/, login, register, invite)
+  components/     Shared UI components
+  lib/            Auth, time and timezone helpers, reports, invoices, email, budgets
+  actions/        Shared server actions
+prisma/           Schema and migrations
+chrome-extension/ Browser extension source
+scripts/          Local development helpers
+public/           Static assets
+docs/screenshots/ README images
+```
+
+## License
+
+Copyright © 2026 BillableBit. All rights reserved.
