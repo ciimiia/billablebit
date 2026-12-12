@@ -2,130 +2,162 @@
 
 **Know exactly where every hour went.**
 
-BillableBit is an employee time tracking app for small teams. Each signup creates its own organization, and projects, people and time entries are all scoped to it. Team members track time against projects, admins review and approve it, and everyone can export it.
+[BillableBit](https://www.billablebit.com) is a team time-tracking platform built for small businesses and teams. It replaces scattered spreadsheets with one place to track work, manage projects, review timesheets, and understand how time and budgets are being used.
 
-Live site: **[billablebit.com](https://billablebit.com)**
+**Live product:** https://www.billablebit.com
 
-## Screenshots
+## Product overview
 
-| Dashboard | Weekly timesheet |
-| --- | --- |
-| ![Dashboard](docs/screenshots/dashboard.png) | ![Weekly timesheet](docs/screenshots/timesheet.png) |
+BillableBit is organized around separate workspaces (organizations). Each organization manages its own team, clients, projects, tasks, time entries, reports, and settings.
 
-| Reports | Chrome extension |
-| --- | --- |
-| ![Reports](docs/screenshots/reports.png) | ![Chrome extension](docs/screenshots/extension.png) |
+The product is designed to support both day-to-day time tracking and the administrative workflows that happen around it.
 
 ## Features
 
-- **Weekly timesheets** with per-project totals, plus a calendar view.
-- **One-click clock in/out** with a single running timer per person.
-- **Team and project management**: clients, projects, tasks, tags, and invite links for new teammates (valid for 7 days).
-- **Role-based access**: admins see everything in the organization; employees see only their own hours.
-- **Reports with filters** and export to **CSV, Excel (XLSX) and PDF**, plus a monthly report.
-- **Timezone-correct calculations**: days and weeks are computed in the viewer's local timezone.
-- **Chrome extension** to start and stop the timer from the toolbar, connected with an API token.
-- **Timesheet approvals**: admins approve weeks, which locks them until reopened.
-- **Time off** requests and holidays.
-- **Billing**: bill and cost rates, project budgets with alert emails, and invoices with PDF export.
-- **Kiosk mode**: a shared device unlocked with an organization code, where employees clock in with a personal PIN.
-- **Profile settings**: avatar, job title, working hours and password change.
+### Time tracking
+- Start and stop a live timer, with one active timer per person.
+- Add time entries manually and associate them with projects, tasks, notes, and billable status.
+- Review work in weekly timesheets and a calendar view.
+- Use the Chrome extension to control the timer from the browser toolbar.
 
-## Tech stack
+### Team and project operations
+- Manage team members, roles, clients, projects, tasks, and tags.
+- Invite teammates through time-limited invitation links.
+- Apply role-based access: administrators manage and review organization data; employees access their own time records.
+- Configure working hours, employment targets, holidays, and time-off types and requests.
 
-- [Next.js 15](https://nextjs.org/) (App Router, Server Actions), React 19, TypeScript
-- [Tailwind CSS](https://tailwindcss.com/)
-- [PostgreSQL](https://www.postgresql.org/) with [Prisma](https://www.prisma.io/) migrations
-- Custom authentication: `bcryptjs` password hashing and `jose` JWTs in an httpOnly cookie
-- [Resend](https://resend.com/) for email (optional)
-- [Vercel Blob](https://vercel.com/docs/storage/vercel-blob) for avatar uploads (optional)
-- `exceljs` and `@react-pdf/renderer` for XLSX and PDF exports
+### Reviews and reporting
+- Submit, review, approve, or reject weekly timesheets.
+- Approved timesheets are locked until reopened.
+- Filter reports and export data to CSV, Excel (XLSX), and PDF.
+- Generate monthly reports and save report filters.
 
-## Getting started
+### Budgets and billing
+- Configure billable and cost rates.
+- Track project budgets and receive budget alert emails.
+- Create client invoices from tracked time and export invoices as PDF.
+- Support hourly and fixed-price project pricing.
 
-### Prerequisites
+### Additional workflows
+- Kiosk mode lets employees clock in and out on a shared device using an organization code and personal PIN.
+- Profile settings include avatar, job title, working hours, and password management.
+- Time and date calculations respect the viewer's local timezone.
 
-- Node.js 18.18 or later (Node 20+ recommended) and npm
-- A PostgreSQL database (for example [Neon](https://neon.tech), Vercel Postgres, or a local instance)
+## Technology
 
-### Install
+| Area | Technologies |
+| --- | --- |
+| Application | Next.js 15, React 19, TypeScript |
+| Styling | Tailwind CSS |
+| Database | PostgreSQL, Prisma ORM and migrations |
+| Authentication | Custom authentication with bcryptjs and jose JWTs |
+| Email | Resend (optional) |
+| File storage | Vercel Blob (optional; used for avatar uploads) |
+| Exports | exceljs (XLSX), @react-pdf/renderer (PDF) |
+| Hosting | Vercel |
+
+The product was independently taken from idea to deployed application, with Claude Code used as an AI-assisted development tool.
+
+## Run locally
+
+### Requirements
+
+- Node.js 18.18 or later (Node 20+ recommended)
+- npm
+- PostgreSQL database
+
+### 1. Install dependencies
 
 ```bash
 npm install
 ```
 
-### Configure environment
+### 2. Configure environment variables
+
+Copy the example environment file:
 
 ```bash
 cp .env.example .env
 ```
 
-Then edit `.env`:
+Set the required values:
 
-| Variable | Required | Purpose |
+| Variable | Required | Description |
 | --- | --- | --- |
 | `DATABASE_URL` | Yes | PostgreSQL connection string |
-| `AUTH_SECRET` | Yes | Secret for signing session cookies (`openssl rand -hex 32`) |
-| `RESEND_API_KEY` | No | Sends budget alert emails. When unset, emails are logged instead |
-| `EMAIL_FROM` | No | Sender address, on a domain verified in Resend |
-| `BLOB_READ_WRITE_TOKEN` | No | Enables avatar uploads. When unset, avatars fall back to initials |
+| `AUTH_SECRET` | Yes | Secret used to sign session cookies. Generate one with `openssl rand -hex 32`. |
+| `RESEND_API_KEY` | No | Enables email delivery for budget alerts. |
+| `EMAIL_FROM` | No | Sender address on a domain verified with Resend. |
+| `BLOB_READ_WRITE_TOKEN` | No | Enables avatar uploads through Vercel Blob. |
 
-### Database
-
-Apply the migrations:
+### 3. Apply database migrations
 
 ```bash
 npx prisma migrate deploy
 ```
 
-To change the schema during development, edit `prisma/schema.prisma`, then run `npx prisma migrate dev --name <description>` and commit the new folder under `prisma/migrations/`.
+For schema changes during development, update `prisma/schema.prisma` and create a migration:
 
-For a throwaway local database without installing Postgres, `node scripts/start-local-db.js` starts an embedded one on port 54329 (user and password `postgres`, data in `.pgdata`).
+```bash
+npx prisma migrate dev --name describe-your-change
+```
 
-### Run locally
+A helper script is also included to start an embedded local PostgreSQL instance:
+
+```bash
+node scripts/start-local-db.js
+```
+
+### 4. Start the development server
 
 ```bash
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) and go to `/register` to create your organization and its first admin account.
+Open http://localhost:3000 and visit `/register` to create an organization and its first administrator account.
 
-### Build
+### 5. Build for production
 
 ```bash
 npm run build
 npm start
 ```
 
-`npm run build` runs `prisma generate` and `prisma migrate deploy` before `next build`, so `DATABASE_URL` must be reachable at build time.
-
-## Deployment (Vercel)
-
-1. Import the repository in Vercel.
-2. Add a Postgres database (Vercel Postgres or Neon) or set your own `DATABASE_URL`.
-3. Set `AUTH_SECRET`, and optionally `RESEND_API_KEY`, `EMAIL_FROM` and `BLOB_READ_WRITE_TOKEN`.
-4. Deploy. Pending migrations are applied on every build.
-
-Production runs at [billablebit.com](https://billablebit.com).
+The build script generates the Prisma client and applies migrations before building the Next.js application. A reachable `DATABASE_URL` is therefore required during the build.
 
 ## Chrome extension
 
-The extension lives in [`chrome-extension/`](chrome-extension/README.md). To use it, load the folder unpacked at `chrome://extensions`, generate a token under **Settings → API tokens**, and paste it into the extension popup.
+The extension source is in [`chrome-extension/`](chrome-extension/README.md).
 
-## Project structure
+To install it locally:
 
-```
+1. Open `chrome://extensions` in Chrome.
+2. Enable **Developer mode**.
+3. Select **Load unpacked** and choose the `chrome-extension` directory.
+4. In BillableBit, open **Settings → API tokens** and generate a token.
+5. Paste the token into the extension popup and connect.
+
+Once connected, choose a project or task, start the timer, and stop it from the toolbar. The extension uses the same account and time-tracking data as the web app.
+
+## Repository structure
+
+```text
 src/
-  app/            Next.js routes (app/, api/, kiosk/, blog/, login, register, invite)
-  components/     Shared UI components
-  lib/            Auth, time and timezone helpers, reports, invoices, email, budgets
-  actions/        Shared server actions
-prisma/           Schema and migrations
-chrome-extension/ Browser extension source
-scripts/          Local development helpers
-public/           Static assets
-docs/screenshots/ README images
+  actions/          Shared server actions
+  app/              Next.js routes, pages and API endpoints
+  components/       Shared UI components
+  lib/              Authentication, time, reports, invoices and business logic
+prisma/
+  migrations/       Database migrations
+  schema.prisma     Data model
+chrome-extension/   Chrome extension source
+scripts/            Local development helpers
+public/              Static assets and extension package
 ```
+
+## Project ownership
+
+BillableBit was independently conceived and built from the initial idea through deployment. Product direction, feature definition, implementation decisions, and delivery were owned end to end, with Claude Code supporting the development workflow.
 
 ## License
 
