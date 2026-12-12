@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/session";
 import { hashPassword, verifyPassword } from "@/lib/password";
+import { hashPin } from "@/lib/kiosk";
 import { buildWorkingHoursFromFormData } from "@/lib/workingHours";
 
 export type ProfileFormState = { error?: string; success?: boolean };
@@ -68,6 +69,35 @@ export async function changePasswordAction(
   await prisma.user.update({ where: { id: user.id }, data: { passwordHash } });
 
   return { success: true };
+}
+
+export type PinFormState = { error?: string; success?: boolean };
+
+const PIN_RE = /^\d{4,8}$/;
+
+export async function setPinAction(_prev: PinFormState, formData: FormData): Promise<PinFormState> {
+  const user = await requireUser();
+
+  const pin = String(formData.get("pin") ?? "");
+  const confirmPin = String(formData.get("confirmPin") ?? "");
+
+  if (!PIN_RE.test(pin)) {
+    return { error: "PIN must be 4 to 8 digits." };
+  }
+  if (pin !== confirmPin) {
+    return { error: "PINs do not match." };
+  }
+
+  const pinHash = await hashPin(pin);
+  await prisma.user.update({ where: { id: user.id }, data: { pinHash } });
+
+  return { success: true };
+}
+
+export async function clearPinAction() {
+  const user = await requireUser();
+  await prisma.user.update({ where: { id: user.id }, data: { pinHash: null } });
+  revalidatePath("/profile");
 }
 
 export type AvatarUploadResult = { url?: string; error?: string };

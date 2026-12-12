@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/session";
 import { setActiveAction, revokeInviteAction } from "./actions";
 import InviteMemberForm from "./InviteMemberForm";
 import OrgSettingsForm from "./OrgSettingsForm";
+import KioskSettings from "./KioskSettings";
 import CopyLinkButton from "@/components/CopyLinkButton";
 import Avatar from "@/components/Avatar";
 
@@ -40,6 +41,11 @@ export default async function TeamPage() {
           logoUrl={organization?.logoUrl ?? null}
           idleThresholdMinutes={organization?.idleThresholdMinutes ?? 10}
         />
+      </div>
+
+      <div className="card">
+        <h2 className="font-medium mb-3">Kiosk mode</h2>
+        <KioskSettings initialEnabled={organization?.kioskEnabled ?? false} initialCode={organization?.kioskCode ?? null} />
       </div>
 
       <InviteMemberForm />

@@ -55,6 +55,8 @@ model Organization {
   companyAddress       String?
   logoUrl              String?
   idleThresholdMinutes Int         @default(10)
+  kioskEnabled         Boolean     @default(false)
+  kioskCode            String?     @unique
   createdAt            DateTime    @default(now())
   users           User[]
   projects        Project[]
@@ -89,6 +91,7 @@ model User {
   reminderStartTime  String?
   reminderEndTime    String?
   avatarUrl          String?
+  pinHash            String?
   jobTitle           String?
   phone              String?
   locale             String?

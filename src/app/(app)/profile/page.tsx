@@ -4,6 +4,7 @@ import { parseWorkingHours } from "@/lib/workingHours";
 import AvatarUpload from "./AvatarUpload";
 import ProfileForm from "./ProfileForm";
 import PasswordForm from "./PasswordForm";
+import PinForm from "./PinForm";
 
 export const dynamic = "force-dynamic";
 
@@ -55,6 +56,11 @@ export default async function ProfilePage() {
       <div className="card">
         <h2 className="font-medium mb-3">Password</h2>
         <PasswordForm />
+      </div>
+
+      <div className="card">
+        <h2 className="font-medium mb-3">Kiosk PIN</h2>
+        <PinForm pinSet={Boolean(user.pinHash)} />
       </div>
 
       <div className="card border-dashed">

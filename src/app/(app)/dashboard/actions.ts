@@ -8,6 +8,7 @@ import { hasOverlap, resolveProjectAndTask } from "@/lib/entryValidation";
 import { isWeekLocked } from "@/lib/timesheets";
 import { logAudit, serializeEntry } from "@/lib/audit";
 import { checkBudgetAlerts } from "@/lib/budgetAlerts";
+import { startClockForUser, stopClockForUser } from "@/lib/clock";
 
 export type EntryFormState = { error?: string; success?: boolean };
 
@@ -20,54 +21,22 @@ async function validTagIds(tagIds: string[], organizationId: string): Promise<st
 export async function clockInAction(formData: FormData) {
   const user = await requireUser();
 
-  const running = await prisma.timeEntry.findFirst({ where: { userId: user.id, end: null } });
-  if (running) {
-    throw new Error("A timer is already running.");
-  }
-
-  const offsetMin = await getOffsetMinutes();
-  if (await isWeekLocked(user.id, new Date(), offsetMin)) {
-    throw new Error("This week has been approved and is locked. Ask an admin to reopen it.");
-  }
-
   const projectIdRaw = String(formData.get("projectId") ?? "") || null;
   const taskIdRaw = String(formData.get("taskId") ?? "") || null;
-  const resolved = await resolveProjectAndTask(projectIdRaw, taskIdRaw, user.organizationId);
-  if (resolved.error) throw new Error(resolved.error);
-
   const note = String(formData.get("note") ?? "").trim();
   const billable = formData.get("billable") === "true";
   const tagIds = await validTagIds(formData.getAll("tagIds").map(String), user.organizationId);
 
-  await prisma.timeEntry.create({
-    data: {
-      userId: user.id,
-      organizationId: user.organizationId,
-      projectId: resolved.projectId,
-      taskId: resolved.taskId,
-      note,
-      billable,
-      start: new Date(),
-      tags: { connect: tagIds.map((id) => ({ id })) },
-    },
-  });
+  const result = await startClockForUser(user, { projectId: projectIdRaw, taskId: taskIdRaw, note, billable, tagIds });
+  if (result.error) throw new Error(result.error);
 
   revalidatePath("/dashboard");
 }
 
 export async function clockOutAction(entryId: string) {
   const user = await requireUser();
-  const offsetMin = await getOffsetMinutes();
-
-  const entry = await prisma.timeEntry.findUnique({ where: { id: entryId } });
-  if (!entry || entry.userId !== user.id) throw new Error("Not found");
-  if (entry.end) throw new Error("Already stopped");
-  if (await isWeekLocked(entry.userId, entry.start, offsetMin)) {
-    throw new Error("This week has been approved and is locked. Ask an admin to reopen it.");
-  }
-
-  await prisma.timeEntry.update({ where: { id: entryId }, data: { end: new Date() } });
-  if (entry.projectId) await checkBudgetAlerts(entry.projectId);
+  const result = await stopClockForUser(user.id, entryId);
+  if (result.error) throw new Error(result.error);
 
   revalidatePath("/dashboard");
   revalidatePath("/timesheet");

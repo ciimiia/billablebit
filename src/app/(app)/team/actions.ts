@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
 import { generateInviteToken, inviteExpiresAt } from "@/lib/invite";
+import { generateKioskCode } from "@/lib/kiosk";
 
 export type InviteState = { error?: string; inviteToken?: string };
 
@@ -108,6 +109,39 @@ export async function updateOrganizationSettingsAction(
 
   revalidatePath("/team");
   return {};
+}
+
+export type KioskSettingsResult = { kioskEnabled: boolean; kioskCode: string | null };
+
+export async function regenerateKioskCodeAction(): Promise<KioskSettingsResult> {
+  const admin = await requireAdmin();
+
+  let code = generateKioskCode();
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const taken = await prisma.organization.findUnique({ where: { kioskCode: code } });
+    if (!taken) break;
+    code = generateKioskCode();
+  }
+
+  const organization = await prisma.organization.update({
+    where: { id: admin.organizationId },
+    data: { kioskCode: code, kioskEnabled: true },
+  });
+
+  revalidatePath("/team");
+  return { kioskEnabled: organization.kioskEnabled, kioskCode: organization.kioskCode };
+}
+
+export async function setKioskEnabledAction(enabled: boolean): Promise<KioskSettingsResult> {
+  const admin = await requireAdmin();
+
+  const current = await prisma.organization.findUniqueOrThrow({ where: { id: admin.organizationId } });
+  const data = enabled && !current.kioskCode ? { kioskEnabled: true, kioskCode: generateKioskCode() } : { kioskEnabled: enabled };
+
+  const organization = await prisma.organization.update({ where: { id: admin.organizationId }, data });
+
+  revalidatePath("/team");
+  return { kioskEnabled: organization.kioskEnabled, kioskCode: organization.kioskCode };
 }
 
 export async function setActiveAction(id: string, active: boolean) {
