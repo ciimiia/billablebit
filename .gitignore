@@ -1,13 +1,33 @@
+# dependencies
 node_modules
+
+# build output
 .next
 out
 build
-.env
-.env*.local
-*.log
-.DS_Store
-.pgdata
 tsconfig.tsbuildinfo
 
-.vercel
+# environment (keep the example file)
+.env
 .env*
+!.env.example
+
+# Vercel
+.vercel
+
+# local database
+.pgdata
+
+# logs
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# editors / tooling
+.idea
+.vscode
+*.swp
+.claude/settings.local.json
